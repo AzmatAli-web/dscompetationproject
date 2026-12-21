@@ -1,0 +1,10 @@
+59acd88b57b0b9988c781df93e2bd894  data/Faculty55.csv
+0a9590029485cc7c2614e3a08da60f0e  data/Publications.csv
+8e056aedc7e3652b8231bf23a8899c24  data/PastProjects.csv
+64800d5d8528ce344256daf115d4965e  web/vocab.txt
+cc5e799e341c192b9906bb9121426cc4  web/embed.js
+c76c260d35cd6b239bacb5d739adefc2  model/mini.onnx.part00
+259c7df95257b2d9da8e9ee3d42798eb  model/mini.onnx.part01
+0c070bf0e9257d161e2ccfecbd0cb766  model/mini.onnx.part02
+dd18ffb2e1244909022fa1883c6ff562  data/vectors.bin
+e25fceedad6f972131cf026239f73865  data/research.bin

@@ -11,3 +11,5 @@ node_modules/
 *.tmp
 .DS_Store
 Thumbs.db
+web/mini.onnx
+data/*.json

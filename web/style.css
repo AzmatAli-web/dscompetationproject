@@ -1,0 +1,46 @@
+* { box-sizing: border-box }
+body { margin: 0; color: #132e36; background: #f5f7f5; font: 16px/1.55 system-ui, sans-serif }
+main { width: min(850px, 100%); margin: auto; padding: 28px 24px 40px }
+.row, header b, .examples { display: flex; align-items: center; gap: 14px }
+.row { justify-content: space-between }
+header { padding-bottom: 21px; border-bottom: 1px solid #cddbd5; font-size: 15px }
+.mark { background: #07655a; color: white; width: 32px; text-align: center; border-radius: 9px; font: bold 24px/32px Georgia }
+a, summary { color: #006457; text-underline-offset: 4px }
+.intro { margin: 54px 0 26px }
+.overline { font-size: 12px; font-weight: 700; text-transform: uppercase; color: #096956; letter-spacing: 1.55px }
+h1 { font: 500 clamp(38px, 6vw, 57px)/1.08 Georgia, serif; letter-spacing: -1.8px; margin: 12px 0 }
+p, blockquote, footer, small { margin: 4px 0; color: #4f6468 }
+form, article { background: white; padding: 24px; border: 1px solid #d6e1db; border-radius: 16px }
+form { box-shadow: 0 5px 24px #17392f08 }
+label, button, select, summary { font: 600 14px/1.4 system-ui }
+button, select, summary { cursor: pointer }
+textarea { display: block; margin: 9px 0 15px; width: 100%; padding: 14px; min-height: 105px; resize: vertical; font: inherit; color: inherit; background: #fafcfb; border: 1px solid #bccdc5; border-radius: 9px }
+:focus-visible { outline: 3px solid #0b8b75; outline-offset: 3px }
+button, select { border-radius: 8px; padding: 10px 12px; color: #26534c; background: transparent; border: 1px solid #c2d4cd }
+button:hover:not(:disabled) { background: #e5f1eb }
+.submit, .submit:hover:not(:disabled) { padding: 13px 22px; color: white; border: 0; background: #006457 }
+.submit:hover:not(:disabled) { background: #07493e }
+button:disabled { opacity: .58; cursor: default }
+.examples { margin: 17px 0; flex-wrap: wrap; gap: 8px }
+.examples button { font-size: 13px; font-weight: 500; border-radius: 20px; padding: 7px 12px }
+h2 { font-size: 21px; margin: 32px 0 14px; letter-spacing: -.4px }
+article { margin: 12px 0; overflow-wrap: anywhere }
+article .row { align-items: flex-start }
+h3 { margin: 0; line-height: 1.35; font-size: 18px }
+.score { text-align: right; min-width: 60px; color: #006457; font-weight: 700; font-variant-numeric: tabular-nums }
+.score small { display: block; font-weight: 400; margin: 0 }
+blockquote { font-size: 15px; border-left: 3px solid #91c5b5; padding-left: 14px; margin: 14px 0 }
+details { margin-top: 12px; font-size: 14px }
+details small { font-size: 13px }
+footer { font-size: 13px; margin-top: 36px; border-top: 1px solid #cddbd5; padding-top: 16px }
+.message { margin: 24px 0 }
+@media (max-width: 560px) {
+  main { padding: 18px 15px }
+  header { font-size: 13px }
+  header b { gap: 7px }
+  header a { text-align: right }
+  .intro { margin-top: 32px }
+  form, article { padding: 16px }
+  .controls { align-items: stretch; flex-direction: column }
+  .examples button { text-align: left }
+}

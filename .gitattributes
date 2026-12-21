@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.csv -text
+*.bin binary
+*.wasm binary
+*.onnx.part* binary
+*.png binary

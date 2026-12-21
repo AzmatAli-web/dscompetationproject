@@ -1,0 +1,14 @@
+{
+  "name": "fyp-supervisor-finder",
+  "private": true,
+  "scripts": {
+    "build": "esbuild App.jsx --bundle --minify --outfile=app.js"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
