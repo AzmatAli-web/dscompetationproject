@@ -28,4 +28,33 @@ for (mode in c("hybrid", "semantic")) {
             !anyDuplicated(vapply(result$projects, function(r) title_key(r$title), "")),
             !anyDuplicated(vapply(result$people, function(r) r$name, "")))
 }
+
+
+# The atlas represents each faculty member once, including identical interests.
+atlas <- interest_map()
+members <- unlist(lapply(atlas$points, function(p) unlist(p$names)))
+stopifnot(setequal(members, faculty$faculty_name), length(members) == nrow(faculty),
+          is.finite(atlas$variance), atlas$variance > 0, atlas$variance <= 1)
+for (point in atlas$points) {
+  neighbors <- vapply(point$near, function(n) n$id, integer(1))
+  similarities <- vapply(point$near, function(n) n$cosine, numeric(1))
+  stopifnot(!point$id %in% neighbors, !anyDuplicated(neighbors), all(diff(similarities) <= 0))
+}
+terms <- term_evidence("grading grading Flutter zzunknownword")
+stopifnot(length(terms) == 3, terms[[3]]$count == 0, length(terms[[3]]$records) == 0)
+for (t in terms) {
+  ids <- unlist(t$records) + 1L
+  stopifnot(t$count == length(unique(catalog$key[ids])),
+            all(vapply(record_tokens[ids], function(x) t$term %in% x, logical(1))))
+}
+stopifnot(length(term_evidence("the and a system")) == 0)
+for (method in result$methods) {
+  stopifnot(length(method) <= 3, !anyDuplicated(vapply(method, function(r) r$title, "")))
+}
+source("evaluate.R")
+evaluation <- evaluate_search()
+mini <- subset(evaluation$metrics, method == "MiniLM")
+stopifnot(length(evaluation$misses) == round(mini$queries * (1 - mini$hit_at_5)),
+          all(vapply(evaluation$misses, function(m) m$position > 5 && m$retrieved != m$expected,
+                     logical(1))))
 cat("All checks passed.\n")

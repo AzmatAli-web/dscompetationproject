@@ -37,12 +37,17 @@ canonical <- function(text) {
 project_text <- canonical(passages$text)
 faculty_text <- canonical(research$text)
 
+stop_words <- c("", "a", "an", "the", "using", "with", "based", "for", "in", "of",
+                "and", "on", "to", "my", "i", "build", "project", "system", "automated",
+                "automatic", "application", "app")
+lexical_score <- function(parts) 0.25 * parts$coverage + 0.15 * parts$phrase
+
 rank_text <- function(documents, vectors, v, idea) {
   similarity <- as.numeric(vectors %*% unit_vector(v))
   tokens <- strsplit(canonical(idea), " ", fixed = TRUE)[[1]]
   skip <- c("", "a", "an", "the", "using", "with", "based", "for", "in", "of",
             "and", "on", "to", "my", "i", "build", "project")
-  words <- setdiff(tokens, c(skip, "system", "automated", "automatic", "application", "app"))
+  words <- setdiff(tokens, stop_words)
   weights <- ifelse(words %in% c("flutter", "react", "android", "web", "python"), 0.35, 1)
   padded <- paste0(" ", documents, " ")
   coverage <- numeric(length(documents))
@@ -75,27 +80,38 @@ evidence <- function(ranks, i) {
        coverage = round(ranks$coverage[i], 3), phrase = ranks$phrase[i])
 }
 
+source("insights.R")
+
 semantic_search <- function(idea, v, mode = "hybrid") {
   if (!identical(mode, "hybrid") && !identical(mode, "semantic")) stop("Unknown search mode")
   if (!is.character(idea) || length(idea) != 1 || is.na(idea) ||
       nchar(idea) > 500 || !nzchar(canonical(idea))) stop("Enter an idea in English, up to 500 characters.")
   pr <- rank_text(project_text, X, v, idea)
   fr <- rank_text(faculty_text, Y, v, idea)
+  methods <- method_comparison(pr)
   cutoff <- 0.26
   if (mode == "semantic") {
     pr$score <- pr$cosine
     fr$score <- fr$cosine
     cutoff <- 0.35
   }
-  projects <- lapply(best(pr$score, passages$key, cutoff = cutoff), function(i) {
+  chosen <- best(pr$score, passages$key, cutoff = cutoff)
+  projects <- lapply(chosen, function(i) {
     p <- past[match(passages$id[i], past$id), ]
-    c(list(title = p$title, faculty = p$faculty, session = p$session,
+    c(list(id = p$id, titleOnly = p$placeholder, title = p$title, faculty = p$faculty, session = p$session,
            flutter = grepl("flutter", paste(p$title, p$description), ignore.case = TRUE),
            excerpt = passages$text[i]), evidence(pr, i))
   })
   people <- lapply(best(fr$score, research$name, cutoff = cutoff), function(i) {
-    c(list(name = research$name[i], text = research$text[i], url = research$url[i]),
+    name <- research$name[i]
+    works <- which(research$name == name & nzchar(research$url) & fr$score >= cutoff)
+    works <- head(works[order(fr$score[works], decreasing = TRUE)], 2L)
+    links <- lapply(works, function(j) list(title = research$text[j], url = research$url[j]))
+    c(list(name = name, text = research$text[i], url = research$url[i],
+           interests = faculty$topic_tags[match(name, faculty$faculty_name)],
+           papers = sum(pub$faculty_name == name), links = links),
       evidence(fr, i))
   })
-  list(projects = projects, people = people)
+  list(projects = projects, people = people, methods = methods,
+       terms = term_evidence(idea))
 }

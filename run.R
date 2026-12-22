@@ -11,6 +11,7 @@ for (pkg in needed) {
 }
 source("analysis.R")
 source("search.R")
+source("evaluate.R")
 
 read_bytes <- function(file) readBin(file, "raw", n = file.size(file))
 parts <- sort(list.files("model", pattern = "^mini[.]onnx[.]part[0-9]+$", full.names = TRUE))
@@ -23,7 +24,12 @@ types <- c("/" = "text/html; charset=utf-8", "/app.js" = "application/javascript
            "/heatmap.png" = "image/png", "/ort.wasm.min.js" = "application/javascript",
            "/embed.js" = "application/javascript", "/vocab.txt" = "text/plain; charset=utf-8",
            "/ort-wasm-simd.wasm" = "application/wasm", "/style.css" = "text/css")
-stats <- list(projects = length(unique(passages$key)), faculty = nrow(faculty),
+evaluation <- evaluate_search()
+stats <- list(projects = length(unique(catalog$key)), faculty = nrow(faculty),
+              catalog = catalog, atlas = interest_map(), benchmark = evaluation$metrics,
+              misses = evaluation$misses,
+              topics = data.frame(topic = names(topics), count = unname(colSums(binary))),
+              titleOnly = sum(past$active & past$placeholder),
               works = length(unique(research$url[nzchar(research$url)])))
 
 reply <- function(type, body, status = 200L)
@@ -38,7 +44,7 @@ app <- list(call = function(req) {
     input <- req$rook.input$read(32769L)
     if (length(input) > 32768L) return(reply("text/plain", "Request too large", 413L))
     x <- tryCatch(jsonlite::parse_json(rawToChar(input), simplifyVector = TRUE), error = function(e) NULL)
-    if (!is.list(x) || is.null(x$idea) || is.null(x$v))
+    if (!is.list(x) || is.data.frame(x) || is.null(x$idea) || is.null(x$v))
       return(reply("text/plain", "Invalid input", 400L))
     mode <- if (is.null(x$mode)) "hybrid" else x$mode
     result <- tryCatch(semantic_search(x$idea, x$v, mode), error = function(e) NULL)

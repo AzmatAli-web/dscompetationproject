@@ -4,6 +4,16 @@ Explore past final year projects and faculty research at COMSATS University Isla
 
 Original project by **Ikram Ullah**. This version adds data validation, a reproducible retrieval benchmark, two ranking modes and an updated React interface.
 
+[Three-minute competition walkthrough and judge questions](DEMO.md)
+
+## Explore the project
+
+- **Find** ranks faculty research and earlier projects independently. Shortlist up to three candidates per search, compare the source papers and use **Print brief / PDF** to save a meeting brief. A new search or page reload clears the shortlist.
+- **Term overlap** intersects normalized words within each available record, then counts distinct titles. Choose or remove terms to inspect the source projects. This is a keyword check, not an originality test.
+- **Rankings** compares up to three positive-scoring projects per method before display cutoffs. Keyword scores have a different scale. Compare rank positions.
+- **Research map** uses PCA on 42 distinct listed-interest vectors from 55 profiles. Identical interests share a point. The two displayed components capture 23.7% of the variance. Related profiles use cosine similarity in the full 384 dimensions. The topic chart counts faculty with evidence in each of the 12 topics.
+- **Model lab** recalculates the benchmark at server startup. Switch metrics, inspect the eight MiniLM top-five misses and compare the most recent live query.
+
 ## Run locally
 
 Use Git and R 4.4 or newer. In PowerShell, Command Prompt or a Linux terminal, run these commands.
@@ -15,6 +25,8 @@ Rscript run.R
 ```
 
 Open [http://127.0.0.1:8080](http://127.0.0.1:8080). Use Ctrl+C to stop the server.
+
+If you already cloned this repository, stop the running server and run `git pull --ff-only origin main` in the project folder. Restart the server and refresh the browser.
 
 **RStudio on Windows** — If PowerShell cannot find Rscript, open `dscompetationproject.Rproj` in the cloned folder. Run `source("run.R")` in the R console. Stop the server with Esc.
 
@@ -53,6 +65,8 @@ Rscript analysis.R
 Rscript evaluate.R
 Rscript tests.R
 ```
+
+The R code is split by purpose. [dataset.R](dataset.R) validates inputs, [analysis.R](analysis.R) builds topic matrices, [passages.R](passages.R) constructs evidence windows, [search.R](search.R) handles retrieval, [insights.R](insights.R) prepares the map, overlap and method comparisons, and [evaluate.R](evaluate.R) computes the benchmark. [run.R](run.R) serves the app locally.
 
 The analysis reads CSV data, creates a faculty data frame, cleans text, filters department matches and counts keyword evidence for 12 topics. Each publication count is divided by that faculty member's matched paper count. Topics can overlap. The heatmap weights listed interests at 60% and publication proportions at 40%. For the 22 profiles without matched works it uses listed interests alone. A dark cell may therefore reflect stated interest alone. A zero indicates no detected evidence.
 

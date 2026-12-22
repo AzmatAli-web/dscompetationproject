@@ -1,0 +1,28 @@
+# Competition demo · FYP Supervisor Finder
+
+## Before presenting
+
+Open the RStudio project and run `source("run.R")`. Visit [the local app](http://127.0.0.1:8080). Run the first example once to load the model, then select **Start over**. Keep R running. The installed app works offline, including its model, research map and benchmark. Opening an external paper requires internet access.
+
+## Three-minute walkthrough
+
+| Time | Show | What to say |
+| --- | --- | --- |
+| 0:00–0:20 | Find | “A student has an idea but needs to know who works on it and what earlier students tried. We bring both kinds of evidence into one local search.” |
+| 0:20–0:55 | Choose **Wireless sensor networks for smart farming**. Open **Why this match?** | “The browser converts my idea into 384 numbers with MiniLM. R checks research interests and publication titles. For this result I can show the paper, keyword coverage and similarity score.” |
+| 0:55–1:20 | Shortlist two candidates, open **Shortlist** and choose **Print brief / PDF**. Close the print dialog. | “I can compare interests and papers and bring the evidence to a meeting. The department still needs to confirm availability.” |
+| 1:20–1:50 | Select **Start over**, run **Automated grading system using Flutter** in Hybrid mode, then choose **Term overlap**. Deselect Flutter. | “One project mentions grading and five mention Flutter. None of the available records mentions both. Removing Flutter shows a relevant grading project. Different wording and missing descriptions can hide earlier work.” |
+| 1:50–2:20 | Open **Research map**, choose **networking** and click a related profile. | “We used principal component analysis to place the interest vectors on a screen. The plot keeps about 24% of their variance, so we calculate neighbors using the full vectors.” |
+| 2:20–3:00 | Open **Model lab**, show Hit at 5 and the first missed example. | “Given a description, MiniLM retrieved the original title in the top five in 136 of 144 cases. The title Envision came 92nd. It gives the model little information about the project. The next study should ask students and faculty to judge recommendation quality directly.” |
+
+## Questions judges may ask
+
+**Did you train this language model?** We use a pretrained MiniLM encoder locally. Our work covers cleaning, indexing, ranking, visualization and evaluation. We did not fine-tune MiniLM.
+
+**Why keep Hybrid?** MiniLM was strongest on the title benchmark. Hybrid lets us show how explicit terms and shared phrases change rankings for short ideas. Open **Rankings** to compare the same query. Compare positions because the score scales differ.
+
+**What does the reported percentage measure?** Each eligible description was searched against 189 unique titles. Exact title echoes and repeated prompts were removed. A hit means its own title ranked in the top five. The benchmark does not estimate supervisor suitability, novelty or acceptance rates.
+
+**What could go wrong?** Publication attribution is provisional. Twenty-two faculty profiles have no matched works, and 19 project descriptions refer only to missing attachments. English word matching can miss synonyms. No availability data is included.
+
+**How do you reproduce the results?** Run `Rscript tests.R` and `Rscript evaluate.R` from the repository root. See [per-query ranks](output/query_ranks.csv) and the [data quality report](output/data_quality.csv).

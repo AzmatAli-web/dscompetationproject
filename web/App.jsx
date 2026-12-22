@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
-import { createRoot } from "react-dom/client";
+import React, {useEffect, useState} from "react";
+import {createRoot} from "react-dom/client";
+import {ResearchMap, Evaluation, Methods, Overlap, score} from "./Explore";
 
 let encoder;
 async function load() {
@@ -8,103 +9,187 @@ async function load() {
   return makeEncoder(ort, "/mini.onnx", await response.text(), location.origin + "/");
 }
 
-const examples = ["Automated grading system using Flutter", "UAV forest monitoring", "Parking management and ticketing"];
+const examples = ["Wireless sensor networks for smart farming", "Automated grading system using Flutter", "Cloud security and intrusion detection"];
+const methodName = mode => mode === "hybrid" ? "Hybrid" : "MiniLM";
+function Paper({url, title}) {
+  return /^https:\/\/openalex\.org\/W\d+$/.test(url) ?
+    <a href={url} target="_blank" rel="noreferrer">{title} ↗</a> : <span>{title}</span>;
+}
 
-function Result({ item, idea, mode }) {
-  const project = !!item.title;
-  const paper = /^https:\/\/openalex\.org\/W\d+$/.test(item.url);
-  return <article>
-    <div className="row">
-      <div>
-        <h3>{item.title || item.name}</h3>
-        {project ? <p>{item.faculty} · {item.session}</p> :
-          <p>{paper ? <a href={item.url} target="_blank" rel="noreferrer">{item.text} ↗</a> : item.text}</p>}
-      </div>
-      <div className="score">{item.score.toFixed(3)}<small>Score</small></div>
+function Evidence({item,mode}) {
+  return <details><summary>Why this match?</summary>
+    <div className="signals">
+      <span>Cosine <b>{score(item.cosine)}</b></span>
+      <span>Keyword coverage <b>{Math.round(item.coverage*100)}%</b></span>
+      <span>Shared phrase <b>{item.phrase?"Yes":"No"}</b></span>
     </div>
-    {project && /\bflutter\b/i.test(idea) && <small>{item.flutter ? "Flutter mentioned" : "Flutter not listed"}</small>}
-    {project && item.excerpt !== item.title && <blockquote>{item.excerpt}</blockquote>}
-    <details>
-      <summary>Why this match?</summary>
-      <p>Cosine similarity {item.cosine.toFixed(3)} · Keyword coverage {Math.round(item.coverage * 100)}% · {item.phrase ? "Shared phrase" : "No shared phrase"}</p>
-      <small>{mode === "semantic" ? "Only cosine similarity affects this score." :
-        "The score combines 60% cosine similarity, 25% keyword coverage and 15% for a shared phrase."}</small>
-    </details>
+    <small>{mode==="semantic"?"Only cosine similarity affects this score.":"60% cosine similarity, 25% weighted keyword coverage and 15% for a shared phrase."}</small>
+  </details>;
+}
+
+function Candidate({person,chosen,toggle,mode,full}) {
+  const selected = chosen.includes(person);
+  return <article className="card">
+    <div className="between top"><h3>{person.name}</h3><span className="score">{score(person.score)}</span></div>
+    <div className="field">Listed interests</div>
+    <p>{person.interests}</p>
+    {full && <small>{person.papers} provisional publication matches in the data</small>}
+    {person.links.length>0 && <><div className="field">Related research</div>
+      {person.links.slice(0,full?2:1).map(p=><div className="paper" key={p.url}><Paper {...p}/></div>)}</>}
+    {!person.links.length && <small className="paper">Only listed interests met the search threshold.</small>}
+    {!full && <Evidence item={person} mode={mode}/>}
+    <button className="save" aria-pressed={selected} disabled={!selected && chosen.length>=3} onClick={()=>toggle(person)}>
+      {selected?(full?"Remove from shortlist":"✓ Shortlisted"):"+ Shortlist"}</button>
   </article>;
 }
 
+function Project({item,idea,mode}) {
+  return <article className="card project">
+    <div className="between top"><h3>{item.title}</h3><span className="score">{score(item.score)}</span></div>
+    <p>{item.faculty} · {item.session}</p>
+    {item.excerpt!==item.title && <blockquote>{item.excerpt}</blockquote>}
+    {item.titleOnly && <small>Only the title is available for this listing.</small>}
+    {/\bflutter\b/i.test(idea) && <small>{item.flutter?"Flutter mentioned in this project":"Flutter not listed in this project"}</small>}
+    <Evidence item={item} mode={mode}/>
+  </article>;
+}
+
+function Brief({result,chosen}) {
+  return <section className="printOnly">
+    <div className="eyebrow">CUI Abbottabad · FYP Supervisor Finder</div>
+    <h1>Supervisor meeting brief</h1>
+    <h2>{result.idea}</h2>
+    <p>{methodName(result.mode)} search · Higher scores indicate stronger matches. Confirm authorship and availability with the department.</p>
+    <h3>Faculty shortlist</h3>
+    {!chosen.length && <p>No candidates shortlisted.</p>}
+    {chosen.map(p=><article key={p.name}>
+      <b>{p.name} · {score(p.score)}</b><p>{p.interests}</p>
+      {p.links.map(link=><p key={link.url}>{link.title} · {link.url}</p>)}
+    </article>)}
+    <h3>Closest past projects</h3>
+    {result.projects.slice(0,3).map(p=><article key={p.id}><b>{p.title}</b><p>{p.faculty} · {p.session} · {score(p.score)}</p></article>)}
+    {!result.projects.length && <p>No projects met the threshold.</p>}
+    <h3>Questions for the meeting</h3>
+    <p>How should we distinguish this idea from earlier work? Which dataset and baseline would make the outcome measurable? Are you available to supervise this semester?</p>
+  </section>;
+}
+
+function Results({result,stats,chosen,setChosen,tab,setTab}) {
+  const toggle = p => setChosen(chosen.includes(p)?chosen.filter(c=>c!==p):[...chosen,p].slice(0,3));
+  const tabs = ["Supervisors","Past projects","Term overlap","Rankings","Shortlist"];
+  return <>
+    <div className="sectionHead between"><h2>Search results</h2><button className="outline" onClick={()=>window.print()}>Print brief / PDF</button></div>
+    <div className="tabs">
+      {tabs.map(name=><button aria-pressed={tab===name} key={name} onClick={()=>setTab(name)}>{name}
+        {name==="Shortlist" && <b>{chosen.length}</b>}</button>)}
+    </div>
+    {tab==="Supervisors" && <>
+      <p className="hint">Shortlist up to three faculty members to compare. Scores reflect similarity to listed interests or publication titles.</p>
+      <div className="cards">{result.people.map(person=><Candidate key={person.name} {...{person,chosen,toggle}} mode={result.mode}/>)}</div>
+      {!result.people.length && <div className="card"><h3>No faculty met the threshold.</h3><p>Try a research topic such as “wireless networks” or look at previous supervisors.</p><button className="outline" onClick={()=>setTab("Past projects")}>Show past projects</button></div>}
+    </>}
+    {tab==="Past projects" && <div className="projectList">
+      {result.projects.map(item=><Project key={item.id} item={item} mode={result.mode} idea={result.idea}/>)}
+      {!result.projects.length && <div className="card">No project met the threshold. Try a different method or a shorter idea.</div>}
+    </div>}
+    {tab==="Term overlap" && <Overlap result={result} stats={stats}/>}
+    {tab==="Rankings" && <Methods result={result}/>}
+    {tab==="Shortlist" && <>
+      {chosen.length===0 ? <div className="card"><h3>Choose candidates to compare</h3><p>Add up to three people from the Supervisors tab for this idea.</p><button className="outline" onClick={()=>setTab("Supervisors")}>Choose supervisors</button></div> :
+        <><p className="hint">Your choices are included in the meeting brief. Running another search clears this shortlist.</p>
+        <div className="cards">{chosen.map(person=><Candidate full key={person.name} {...{person,chosen,toggle}} mode={result.mode}/>)}</div></>}
+    </>}
+  </>;
+}
+
 function App() {
-  const [idea, setIdea] = useState("");
-  const [mode, setMode] = useState("hybrid");
-  const [stats, setStats] = useState(null);
-  const [data, setData] = useState(null);
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    fetch("/stats").then(res => res.json()).then(setStats).catch(() => setStats(null));
-  }, []);
-  function reset() { setData(null); setMessage(""); }
-  async function search(event) {
-    event.preventDefault();
-    setBusy(true);
-    setData(null);
-    setMessage(encoder ? "Searching…" : "Loading MiniLM on your device…");
+  const [page,go] = useState("Find");
+  const [idea,setIdea] = useState("");
+  const [mode,setMode] = useState("hybrid");
+  const [stats,setStats] = useState(null);
+  const [result,setResult] = useState(null);
+  const [message,notify] = useState("");
+  const [busy,setBusy] = useState(false);
+  const [chosen,setChosen] = useState([]);
+  const [tab,setTab] = useState("Supervisors");
+  useEffect(()=>{
+    fetch("/stats").then(res=>res.json()).then(setStats).catch(()=>notify("Could not reach R. Start the server and reload this page."));
+  },[]);
+  function navigate(p) {go(p); window.scrollTo(0,0);}
+  async function search(value) {
+    if (busy || !stats || !/[a-z0-9]/i.test(value)) return;
+    const input = value.trim().slice(0,500);
+    setIdea(input);
+    navigate("Find"); setBusy(true);
+    notify(encoder ? "Searching…" : "Loading MiniLM locally…");
     try {
       encoder = encoder || await load();
-      let query = idea.trim().replace(/\bgraded system\b/gi, "grading system");
+      let query = input.replace(/\bgraded system\b/gi, "grading system");
       if (/\b(marks?|marking|scores?|scoring|evaluates?|assess|assesses|checks?)\b/i.test(query) &&
           /\b(answers?|homework|papers?|quizzes|tests?|assignments?|exams?|essays?|submissions?)\b/i.test(query)) {
         query = "grading system " + query;
       }
-      query = query.slice(0, 500);
+      query = query.slice(0,500);
       const v = await encoder(query);
-      const response = await fetch("/match", {
-        method: "POST", headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({idea: query, v, mode})
-      });
+      const response = await fetch("/match",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({idea:query,v,mode})});
       if (!response.ok) throw Error("Search failed. Check the R console and try again.");
-      setData(await response.json());
-      setMessage("");
-    } catch (error) {
-      setMessage(error.message);
-    } finally { setBusy(false); }
+      const data = await response.json();
+      setResult({...data,idea:input,mode,query});
+      setTab(data.people.length ? "Supervisors" : "Past projects");
+      setChosen([]); notify("");
+    } catch(error) { notify(error.message); }
+    finally {setBusy(false);}
   }
-  return <main>
-    <header className="row">
-      <b><span className="mark" aria-hidden="true">F</span> FYP Supervisor Finder</b>
-      <a href="/heatmap.png" target="_blank" rel="noreferrer">Topic heatmap ↗</a>
-    </header>
-    <div className="intro">
-      <span className="overline">CUI Abbottabad · Computer Science</span>
-      <h1>Who works on your idea?</h1>
-      <p>{stats ? "Explore " + stats.projects + " past project titles, " + stats.faculty + " faculty profiles and " + stats.works + " titled publications." : "Explore past projects and faculty research."}</p>
+  const changed = result && (idea.trim()!==result.idea || mode!==result.mode);
+  return <>
+    <div className="screen">
+      <header><div className="shell between">
+        <div className="brand"><svg viewBox="0 0 38 38" width="36" height="36" aria-hidden="true">
+          <rect width="38" height="38" rx="11" fill="#0a6655"/>
+          <path d="M10 26L19 10L28 26M10 26L28 26" stroke="#d5f594" fill="none" strokeWidth="1.6"/>
+          <circle cx="19" cy="10" r="4" fill="#d5f594"/><circle cx="10" cy="26" r="4" fill="white"/><circle cx="28" cy="26" r="4" fill="white"/>
+        </svg>FYP Supervisor Finder</div>
+        <nav>{["Find","Research map","Model lab"].map(p=><button key={p} disabled={busy} aria-current={page===p?"page":undefined} onClick={()=>navigate(p)}>{p}</button>)}</nav>
+      </div></header>
+      <main className="shell">
+        {page==="Find" && <>
+          {!result && <div className="pageTitle"><div className="eyebrow">CUI Abbottabad · Computer Science</div>
+            <h1>Who works on <em>your idea?</em></h1>
+            <p>Find potential supervisors, explore their research and compare your idea with past projects.</p></div>}
+          <div className={result?"compact":"landing"}>
+            <form className="card" onSubmit={e=>{e.preventDefault();search(idea);}}>
+              <div className="between"><label htmlFor="idea">Describe your FYP idea</label><small>{idea.length} / 500</small></div>
+              <textarea id="idea" value={idea} disabled={busy} maxLength={500} placeholder="e.g. Predict crop disease from leaf images on a mobile phone" onChange={e=>setIdea(e.target.value)}/>
+              <div className="between controls">
+                <select aria-label="Ranking method" disabled={busy} value={mode} onChange={e=>setMode(e.target.value)}>
+                  <option value="hybrid">Hybrid · Meaning + keywords</option><option value="semantic">MiniLM · Meaning only</option>
+                </select>
+                <button className="primary" disabled={busy || !stats || !/[a-z0-9]/i.test(idea)}>Find matches →</button>
+              </div>
+              {!result && <div className="examples"><span>Try an example</span>
+                {examples.map(s=><button type="button" key={s} disabled={busy || !stats} onClick={()=>search(s)}>{s} <span>↗</span></button>)}</div>}
+              {result && <div className="between edit"><small>{changed?"Showing previous results for “"+result.idea+"” · "+methodName(result.mode):chosen.length?"A new search clears your shortlist.":"Change your idea or method to run a new search."}</small>
+                <button className="link" type="button" disabled={busy} onClick={()=>{setResult(null);setChosen([]);setIdea("");notify("");}}>Start over</button></div>}
+            </form>
+            {!result && stats && <div className="side">
+              <ResearchMap stats={stats} onSearch={search} preview/>
+              <button className="mapLink" disabled={busy} onClick={()=>navigate("Research map")}>Explore all research interests <span>→</span></button>
+            </div>}
+          </div>
+          <div role="status">{message && <div className="status">{message}</div>}</div>
+          {!result && stats && <div className="totals">
+            {[[stats.projects,"Past project titles"],[stats.faculty,"Faculty members"],[stats.works,"Titled publications"]].map(([n,label])=><div key={label}><b>{n}</b><span>{label}</span></div>)}
+          </div>}
+          {result && !busy && <Results key={result.idea+result.mode} {...{result,stats,chosen,setChosen,tab,setTab}}/>}
+        </>}
+        {page==="Research map" && stats && <ResearchMap stats={stats} onSearch={search}/>}
+        {page==="Model lab" && stats && <Evaluation {...{stats,result}}/>}
+        {!stats && page!=="Find" && <p>{message || "Loading data…"}</p>}
+      </main>
+      <footer className="shell between"><span>Local search · CUI Abbottabad</span><span>Confirm publication authorship and supervision availability with the department.</span></footer>
     </div>
-    <form onSubmit={search}>
-      <label htmlFor="idea">Describe your final year project</label>
-      <textarea id="idea" maxLength={500} required disabled={busy} value={idea}
-        placeholder="What problem will you solve, and how?"
-        onChange={e => { setIdea(e.target.value); reset(); }}/>
-      <div className="row controls">
-        <select aria-label="Ranking method" value={mode} disabled={busy} onChange={e => {setMode(e.target.value); reset();}}>
-          <option value="hybrid">Hybrid · Meaning + keywords</option>
-          <option value="semantic">MiniLM · Meaning only</option>
-        </select>
-        <button className="submit" disabled={busy || !/[a-z0-9]/i.test(idea)}>Find matches →</button>
-      </div>
-    </form>
-    <div className="examples">{examples.map(example =>
-      <button key={example} disabled={busy} onClick={() => {setIdea(example); reset();}}>{example}</button>)}</div>
-    <div aria-live="polite">
-      {message && <p className="message">{message}</p>}
-      {data && [["projects", "Past projects and supervisors"], ["people", "Related faculty research"]].map(([key, title]) =>
-        <section key={key}>
-          <h2>{title}</h2>
-          {data[key].length === 0 && <p>No close matches. Try a specific task or topic.</p>}
-          {data[key].map(item => <Result key={item.title || item.name} item={item} idea={idea} mode={mode}/>)}
-        </section>)}
-    </div>
-    <footer>Search runs locally. Scores measure similarity. Confirm authorship and supervisor availability with the department.</footer>
-  </main>;
+    {result && <Brief {...{result,chosen}}/>}
+  </>;
 }
-
 createRoot(document.getElementById("root")).render(<App/>);
