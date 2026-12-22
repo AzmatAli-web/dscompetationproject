@@ -1,3 +1,4 @@
+import {Feedback} from "./Feedback";
 import React, {useEffect, useState} from "react";
 import {createRoot} from "react-dom/client";
 import {ResearchMap, Evaluation, Methods, Overlap, score} from "./Explore";
@@ -7,6 +8,21 @@ async function load() {
   const response = await fetch("/vocab.txt");
   if (!response.ok) throw Error("Unable to load the local vocabulary.");
   return makeEncoder(ort, "/mini.onnx", await response.text(), location.origin + "/");
+}
+
+async function request(input, endpoint, mode) {
+  encoder = encoder || load().catch(error => {encoder = null; throw error;});
+  let query = input.replace(/\bgraded system\b/gi, "grading system");
+  if (/\b(marks?|marking|scores?|scoring|evaluates?|assess|assesses|checks?)\b/i.test(query) &&
+      /\b(answers?|homework|papers?|quizzes|tests?|assignments?|exams?|essays?|submissions?)\b/i.test(query)) {
+    query = "grading system " + query;
+  }
+  query = query.slice(0,500);
+  const v = await (await encoder)(query);
+  const response = await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({idea:query,v,mode})});
+  if (!response.ok) throw Error("Search failed. Check the R console and try again.");
+  return {data:await response.json(),query};
 }
 
 const examples = ["Wireless sensor networks for smart farming", "Automated grading system using Flutter", "Cloud security and intrusion detection"];
@@ -103,6 +119,7 @@ function Results({result,stats,chosen,setChosen,tab,setTab}) {
 }
 
 function App() {
+  const [lab,setLab] = useState("Title retrieval");
   const [page,go] = useState("Find");
   const [idea,setIdea] = useState("");
   const [mode,setMode] = useState("hybrid");
@@ -116,6 +133,7 @@ function App() {
     fetch("/stats").then(res=>res.json()).then(setStats).catch(()=>notify("Could not reach R. Start the server and reload this page."));
   },[]);
   function navigate(p) {go(p); window.scrollTo(0,0);}
+  function openStudy() {setLab("Supervisor feedback");navigate("Model lab");}
   async function search(value) {
     if (busy || !stats || !/[a-z0-9]/i.test(value)) return;
     const input = value.trim().slice(0,500);
@@ -123,18 +141,7 @@ function App() {
     navigate("Find"); setBusy(true);
     notify(encoder ? "Searching…" : "Loading MiniLM locally…");
     try {
-      encoder = encoder || await load();
-      let query = input.replace(/\bgraded system\b/gi, "grading system");
-      if (/\b(marks?|marking|scores?|scoring|evaluates?|assess|assesses|checks?)\b/i.test(query) &&
-          /\b(answers?|homework|papers?|quizzes|tests?|assignments?|exams?|essays?|submissions?)\b/i.test(query)) {
-        query = "grading system " + query;
-      }
-      query = query.slice(0,500);
-      const v = await encoder(query);
-      const response = await fetch("/match",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({idea:query,v,mode})});
-      if (!response.ok) throw Error("Search failed. Check the R console and try again.");
-      const data = await response.json();
+      const {data,query} = await request(input,"/match",mode);
       setResult({...data,idea:input,mode,query});
       setTab(data.people.length ? "Supervisors" : "Past projects");
       setChosen([]); notify("");
@@ -171,6 +178,8 @@ function App() {
                 {examples.map(s=><button type="button" key={s} disabled={busy || !stats} onClick={()=>search(s)}>{s} <span>↗</span></button>)}</div>}
               {result && <div className="between edit"><small>{changed?"Showing previous results for “"+result.idea+"” · "+methodName(result.mode):chosen.length?"A new search clears your shortlist.":"Change your idea or method to run a new search."}</small>
                 <button className="link" type="button" disabled={busy} onClick={()=>{setResult(null);setChosen([]);setIdea("");notify("");}}>Start over</button></div>}
+              {!result && <div className="blindInvite"><span>Want to compare the methods?</span>
+                <button type="button" disabled={busy || !stats} onClick={openStudy}>Try a blind test →</button></div>}
             </form>
             {!result && stats && <div className="side">
               <ResearchMap stats={stats} onSearch={search} preview/>
@@ -184,12 +193,19 @@ function App() {
           {result && !busy && <Results key={result.idea+result.mode} {...{result,stats,chosen,setChosen,tab,setTab}}/>}
         </>}
         {page==="Research map" && stats && <ResearchMap stats={stats} onSearch={search}/>}
-        {page==="Model lab" && stats && <Evaluation {...{stats,result}}/>}
+        {page==="Model lab" && stats && <div className="tabs labTabs">
+          {["Title retrieval","Supervisor feedback"].map(label=>
+            <button key={label} aria-pressed={lab===label} onClick={()=>setLab(label)}>{label}</button>)}
+        </div>}
+        {page==="Model lab" && stats && lab==="Title retrieval" && <Evaluation {...{stats,result}}/>}
+        {stats && <div hidden={page!=="Model lab" || lab!=="Supervisor feedback"}>
+          <Feedback request={request} examples={examples}/>
+        </div>}
         {!stats && page!=="Find" && <p>{message || "Loading data…"}</p>}
       </main>
       <footer className="shell between"><span>Local search · CUI Abbottabad</span><span>Confirm publication authorship and supervision availability with the department.</span></footer>
     </div>
-    {result && <Brief {...{result,chosen}}/>}
+    {result && page==="Find" && <Brief {...{result,chosen}}/>}
   </>;
 }
 createRoot(document.getElementById("root")).render(<App/>);

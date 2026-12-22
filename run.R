@@ -40,14 +40,16 @@ json_reply <- function(x)
 
 app <- list(call = function(req) {
   route <- req$PATH_INFO
-  if (route == "/match" && req$REQUEST_METHOD == "POST") {
+  if (route %in% c("/match", "/study") && req$REQUEST_METHOD == "POST") {
     input <- req$rook.input$read(32769L)
     if (length(input) > 32768L) return(reply("text/plain", "Request too large", 413L))
     x <- tryCatch(jsonlite::parse_json(rawToChar(input), simplifyVector = TRUE), error = function(e) NULL)
     if (!is.list(x) || is.data.frame(x) || is.null(x$idea) || is.null(x$v))
       return(reply("text/plain", "Invalid input", 400L))
     mode <- if (is.null(x$mode)) "hybrid" else x$mode
-    result <- tryCatch(semantic_search(x$idea, x$v, mode), error = function(e) NULL)
+    result <- tryCatch({
+      if (route == "/study") blind_study(x$idea, x$v) else semantic_search(x$idea, x$v, mode)
+    }, error = function(e) NULL)
     if (is.null(result)) return(reply("text/plain", "Invalid idea or embedding", 400L))
     return(json_reply(result))
   }

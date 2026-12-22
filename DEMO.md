@@ -26,3 +26,12 @@ Open the RStudio project and run `source("run.R")`. Visit [the local app](http:/
 **What could go wrong?** Publication attribution is provisional. Twenty-two faculty profiles have no matched works, and 19 project descriptions refer only to missing attachments. English word matching can miss synonyms. No availability data is included.
 
 **How do you reproduce the results?** Run `Rscript tests.R` and `Rscript evaluate.R` from the repository root. See [per-query ranks](output/query_ranks.csv) and the [data quality report](output/data_quality.csv).
+
+## Optional audience test · One minute
+
+1. Open **Model lab → Supervisor feedback**. Invite a judge to enter an idea before viewing any named search results.
+2. Have the judge rate each profile by how closely its evidence fits the idea. A profile selected by both models appears once.
+3. Choose **Reveal rankings**. Compare the number of strong matches and whether each method put the highest-rated evidence first. If both methods agree, report the tie.
+4. Choose **Discard practice round** during the demo. For real evaluation, agree in advance which rounds will count and save all such rounds consistently, including unfavorable ones. Export the paired results from **Saved feedback**.
+
+The 94.4% result belongs to the historical title retrieval benchmark. The new test measures a person's assessment of topic fit and begins with zero saved rounds.

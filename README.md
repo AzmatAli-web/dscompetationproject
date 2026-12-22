@@ -14,6 +14,22 @@ Original project by **Ikram Ullah**. This version adds data validation, a reprod
 - **Research map** uses PCA on 42 distinct listed-interest vectors from 55 profiles. Identical interests share a point. The two displayed components capture 23.7% of the variance. Related profiles use cosine similarity in the full 384 dimensions. The topic chart counts faculty with evidence in each of the 12 topics.
 - **Model lab** recalculates the benchmark at server startup. Switch metrics, inspect the eight MiniLM top-five misses and compare the most recent live query.
 
+## Blind test for supervisor relevance
+
+Open **Model lab → Supervisor feedback** or choose **Try a blind test** on Find. Enter an idea before looking at named results. R takes the top three distinct faculty profiles from both MiniLM and Hybrid, before the usual display thresholds. It shuffles their union, so the same profile is rated once per round. The cards show stated interests and up to two paper titles that pass at least one search threshold. The cards omit names and hide ranks and methods until the reveal. Public research titles may still make someone recognizable.
+
+Rate each profile on its fit to the idea. **Reveal rankings** compares the top three under each method. Select **Discard practice round** during rehearsals. Select **Save round locally** only for rounds intended for analysis.
+
+| Measure | Calculation |
+| --- | --- |
+| Strong matches | Number of “Strong fit” grades among each method’s three positions. All saved rounds count. |
+| nDCG@3 | No fit, Partial fit and Strong fit receive gains of 0, 1 and 3. Divide each gain by log2(rank + 1), sum the top three and divide by the best possible sum in the shared pool. |
+| Mean nDCG@3 | Arithmetic mean across rounds with at least one positive rating. An all-zero round has no defined normalized score. |
+
+**Export CSV** generates two rows per saved round. Profile numbers are local to that shuffled round. Grades in rank order use 0, 1 and 2. Blank nDCG means undefined. The browser stores only the grades and shuffled positions for both methods under the current local address and port. It saves no idea text, faculty names or participant identifiers. Anyone sharing that browser profile can access the saved results. **Clear saved rounds** requires confirmation.
+
+These judgments cover topical relevance within the pooled candidates. They do not establish supervision quality or availability. Different rounds can come from the same person. Disclose the number of rounds and avoid interpreting the count as unique students. The public project contains no sample votes. The interface hides ranking details during rating, but the local browser receives them to compute results. This is a classroom demonstration, not a tamper-resistant study.
+
 ## Run locally
 
 Use Git and R 4.4 or newer. In PowerShell, Command Prompt or a Linux terminal, run these commands.
@@ -108,6 +124,8 @@ Rscript analysis.R
 Rscript evaluate.R
 Rscript tests.R
 ```
+
+Run `node --test web/study.test.mjs` to check feedback scoring, invalid rounds and the CSV schema.
 
 To rebuild the React bundle after editing the UI, run `npm ci --prefix web` followed by `npm run build --prefix web`. Restart the R server after changing the data or indexes.
 

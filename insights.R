@@ -50,3 +50,31 @@ interest_map <- function() {
   })
   list(points = points, variance = round(variance, 4))
 }
+
+# Pool before applying search cutoffs so both methods always contribute three
+# distinct candidates. Use the same evidence for a person in either ranking.
+blind_study <- function(idea, v) {
+  validate_idea(idea)
+  parts <- rank_text(faculty_text, Y, v, idea)
+  top_three <- function(values) {
+    research$name[best(values, research$name, limit = 3L, cutoff = -Inf)]
+  }
+  ranks <- list(MiniLM = top_three(parts$cosine), Hybrid = top_three(parts$score))
+  if (any(lengths(ranks) != 3L)) stop("At least three profiles are required")
+  pool <- sample(unique(unlist(ranks, use.names = FALSE)))
+  cards <- lapply(pool, function(person) {
+    rows <- which(research$name == person & nzchar(research$url) &
+                  (parts$cosine >= cutoffs[["semantic"]] | parts$score >= cutoffs[["hybrid"]]))
+    # Show both methods' best publication evidence without revealing which
+    # method selected it. Alphabetical ordering is independent of the scores.
+    titles <- character()
+    if (length(rows)) {
+      indices <- c(which.max(parts$cosine[rows]), which.max(parts$score[rows]))
+      titles <- sort(unique(research$text[rows[indices]]))
+    }
+    list(interests = faculty$topic_tags[match(person, faculty$faculty_name)],
+         titles = as.list(titles))
+  })
+  # Indices refer only to this shuffled batch. No names, links or raw scores.
+  list(cards = cards, ranks = lapply(ranks, function(x) match(x, pool) - 1L))
+}

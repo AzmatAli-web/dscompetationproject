@@ -80,20 +80,24 @@ evidence <- function(ranks, i) {
        coverage = round(ranks$coverage[i], 3), phrase = ranks$phrase[i])
 }
 
+validate_idea <- function(idea) {
+  if (!is.character(idea) || length(idea) != 1 || is.na(idea) ||
+      nchar(idea) > 500 || !nzchar(canonical(idea))) stop("Enter an idea in English, up to 500 characters.")
+}
+
+cutoffs <- c(hybrid = 0.26, semantic = 0.35)
 source("insights.R")
 
 semantic_search <- function(idea, v, mode = "hybrid") {
   if (!identical(mode, "hybrid") && !identical(mode, "semantic")) stop("Unknown search mode")
-  if (!is.character(idea) || length(idea) != 1 || is.na(idea) ||
-      nchar(idea) > 500 || !nzchar(canonical(idea))) stop("Enter an idea in English, up to 500 characters.")
+  validate_idea(idea)
   pr <- rank_text(project_text, X, v, idea)
   fr <- rank_text(faculty_text, Y, v, idea)
   methods <- method_comparison(pr)
-  cutoff <- 0.26
+  cutoff <- cutoffs[[mode]]
   if (mode == "semantic") {
     pr$score <- pr$cosine
     fr$score <- fr$cosine
-    cutoff <- 0.35
   }
   chosen <- best(pr$score, passages$key, cutoff = cutoff)
   projects <- lapply(chosen, function(i) {

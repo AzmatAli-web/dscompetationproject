@@ -57,4 +57,27 @@ mini <- subset(evaluation$metrics, method == "MiniLM")
 stopifnot(length(evaluation$misses) == round(mini$queries * (1 - mini$hit_at_5)),
           all(vapply(evaluation$misses, function(m) m$position > 5 && m$retrieved != m$expected,
                      logical(1))))
+
+# Shuffling must preserve both rankings and keep identifying fields out of cards.
+for (i in c(1L, 2L, 5L)) {
+  idea <- research$text[i]
+  study <- blind_study(idea, Y[i, ])
+  parts <- rank_text(faculty_text, Y, Y[i, ], idea)
+  stopifnot(length(study$cards) %in% 3:6,
+            setequal(unlist(study$ranks), seq_along(study$cards) - 1L))
+  for (method in names(study$ranks)) {
+    ids <- study$ranks[[method]] + 1L
+    values <- if (method == "MiniLM") parts$cosine else parts$score
+    expected <- research$name[best(values, research$name, 3L, -Inf)]
+    stopifnot(length(ids) == 3L, !anyDuplicated(ids))
+    for (j in seq_along(ids)) {
+      card <- study$cards[[ids[j]]]
+      stopifnot(identical(names(card), c("interests", "titles")),
+                card$interests == faculty$topic_tags[match(expected[j], faculty$faculty_name)],
+                all(unlist(card$titles) %in% research$text[research$name == expected[j]]))
+    }
+  }
+}
+must_fail(blind_study(" ", Y[1, ]))
+must_fail(blind_study("networking", numeric(384)))
 cat("All checks passed.\n")
