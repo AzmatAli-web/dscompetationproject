@@ -17,10 +17,12 @@ read_bytes <- function(file) readBin(file, "raw", n = file.size(file))
 parts <- sort(list.files("model", pattern = "^mini[.]onnx[.]part[0-9]+$", full.names = TRUE))
 model <- do.call(c, lapply(parts, read_bytes))
 files <- c("/" = "web/index.html", "/app.js" = "web/app.js", "/heatmap.png" = "output/heatmap.png",
+           "/DMSans_400Regular.ttf" = "web/DMSans_400Regular.ttf", "/DMSans_700Bold.ttf" = "web/DMSans_700Bold.ttf",
            "/ort.wasm.min.js" = "web/ort.wasm.min.js", "/embed.js" = "web/embed.js",
            "/vocab.txt" = "web/vocab.txt", "/ort-wasm-simd.wasm" = "web/ort-wasm-simd.wasm",
            "/style.css" = "web/style.css")
 types <- c("/" = "text/html; charset=utf-8", "/app.js" = "application/javascript",
+           "/DMSans_400Regular.ttf" = "font/ttf", "/DMSans_700Bold.ttf" = "font/ttf",
            "/heatmap.png" = "image/png", "/ort.wasm.min.js" = "application/javascript",
            "/embed.js" = "application/javascript", "/vocab.txt" = "text/plain; charset=utf-8",
            "/ort-wasm-simd.wasm" = "application/wasm", "/style.css" = "text/css")

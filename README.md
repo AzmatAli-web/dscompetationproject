@@ -134,3 +134,4 @@ To rebuild the React bundle after editing the UI, run `npm ci --prefix web` foll
 - [Xenova/all-MiniLM-L6-v2](https://huggingface.co/Xenova/all-MiniLM-L6-v2) model and vocabulary · [Apache 2.0](web/Apache-2.0.txt)
 - ONNX Runtime Web 1.17.3 · [MIT](web/ORT-LICENSE.txt)
 - React and React DOM · [MIT](web/React-LICENSE.txt)
+- DM Sans regular and bold · [SIL Open Font License 1.1](web/DM-Sans-OFL.txt)

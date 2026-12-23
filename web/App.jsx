@@ -1,3 +1,4 @@
+import {Brand, Icon, Landscape} from "./Artwork";
 import {Feedback} from "./Feedback";
 import React, {useEffect, useState} from "react";
 import {createRoot} from "react-dom/client";
@@ -29,7 +30,7 @@ const examples = ["Wireless sensor networks for smart farming", "Automated gradi
 const methodName = mode => mode === "hybrid" ? "Hybrid" : "MiniLM";
 function Paper({url, title}) {
   return /^https:\/\/openalex\.org\/W\d+$/.test(url) ?
-    <a href={url} target="_blank" rel="noreferrer">{title} ↗</a> : <span>{title}</span>;
+    <a href={url} target="_blank" rel="noreferrer">{title} ↗</a> : <span>{title}</span>;
 }
 
 function Evidence({item,mode}) {
@@ -45,17 +46,27 @@ function Evidence({item,mode}) {
 
 function Candidate({person,chosen,toggle,mode,full}) {
   const selected = chosen.includes(person);
-  return <article className="card">
-    <div className="between top"><h3>{person.name}</h3><span className="score">{score(person.score)}</span></div>
-    <div className="field">Listed interests</div>
-    <p>{person.interests}</p>
-    {full && <small>{person.papers} provisional publication matches in the data</small>}
-    {person.links.length>0 && <><div className="field">Related research</div>
-      {person.links.slice(0,full?2:1).map(p=><div className="paper" key={p.url}><Paper {...p}/></div>)}</>}
-    {!person.links.length && <small className="paper">Only listed interests met the search threshold.</small>}
-    {!full && <Evidence item={person} mode={mode}/>}
-    <button className="save" aria-pressed={selected} disabled={!selected && chosen.length>=3} onClick={()=>toggle(person)}>
-      {selected?(full?"Remove from shortlist":"✓ Shortlisted"):"+ Shortlist"}</button>
+  const initials = person.name.replace(/^(dr|prof|mr|ms)\.?\s+/i,"").split(/\s+/).filter(Boolean);
+  return <article className={full?"card candidate comparison":"candidate"}>
+    <div className="person">
+      <span className="initials" aria-hidden="true">{initials[0]?.[0]}{initials.length>1 && initials.at(-1)[0]}</span>
+      <div><h3>{person.name}</h3><p>{person.interests}</p>
+        {full && <small>{person.papers} provisional publication matches</small>}
+      </div>
+    </div>
+    <div className="evidence">
+      {person.links.length>0 ? <>
+        <div className="field">Related research</div>
+        {person.links.slice(0,full?2:1).map(p=><div className="paper" key={p.url}><Paper {...p}/></div>)}
+      </> : <small>Only listed interests met the search threshold.</small>}
+      {!full && <Evidence item={person} mode={mode}/>}
+    </div>
+    <div className="candidateActions">
+      <div className="matchScore">Match score <b>{score(person.score)}</b></div>
+      <button className="save" aria-pressed={selected} disabled={!selected && chosen.length>=3} onClick={()=>toggle(person)}>
+        <Icon name="save" size={16}/>{selected?(full?"Remove from shortlist":"Shortlisted"):"Shortlist"}
+      </button>
+    </div>
   </article>;
 }
 
@@ -94,14 +105,14 @@ function Results({result,stats,chosen,setChosen,tab,setTab}) {
   const toggle = p => setChosen(chosen.includes(p)?chosen.filter(c=>c!==p):[...chosen,p].slice(0,3));
   const tabs = ["Supervisors","Past projects","Term overlap","Rankings","Shortlist"];
   return <>
-    <div className="sectionHead between"><h2>Search results</h2><button className="outline" onClick={()=>window.print()}>Print brief / PDF</button></div>
-    <div className="tabs">
-      {tabs.map(name=><button aria-pressed={tab===name} key={name} onClick={()=>setTab(name)}>{name}
+    <div className="sectionHead between"><h1>Search results</h1><button className="outline" onClick={()=>window.print()}><Icon name="printer" size={16}/>Print brief / PDF</button></div>
+    <div className="tabs resultTabs">
+      {tabs.map(name=><button aria-pressed={tab===name} key={name} onClick={()=>setTab(name)}>{name==="Shortlist" && <Icon name="save" size={16}/>}{name}
         {name==="Shortlist" && <b>{chosen.length}</b>}</button>)}
     </div>
     {tab==="Supervisors" && <>
       <p className="hint">Shortlist up to three faculty members to compare. Scores reflect similarity to listed interests or publication titles.</p>
-      <div className="cards">{result.people.map(person=><Candidate key={person.name} {...{person,chosen,toggle}} mode={result.mode}/>)}</div>
+      <div className="facultyList">{result.people.map(person=><Candidate key={person.name} {...{person,chosen,toggle}} mode={result.mode}/>)}</div>
       {!result.people.length && <div className="card"><h3>No faculty met the threshold.</h3><p>Try a research topic such as “wireless networks” or look at previous supervisors.</p><button className="outline" onClick={()=>setTab("Past projects")}>Show past projects</button></div>}
     </>}
     {tab==="Past projects" && <div className="projectList">
@@ -116,6 +127,13 @@ function Results({result,stats,chosen,setChosen,tab,setTab}) {
         <div className="cards">{chosen.map(person=><Candidate full key={person.name} {...{person,chosen,toggle}} mode={result.mode}/>)}</div></>}
     </>}
   </>;
+}
+
+function Totals({stats}) {
+  return <div className="totals">
+    {[[stats?.faculty,"Faculty","people"],[stats?.projects,"Past projects","folder"],[stats?.works,"Publications","book"]].map(([n,label,icon])=>
+      <div key={label}><Icon name={icon}/><b>{n??"–"}</b><span>{label}</span></div>)}
+  </div>;
 }
 
 function App() {
@@ -137,6 +155,7 @@ function App() {
   async function search(value) {
     if (busy || !stats || !/[a-z0-9]/i.test(value)) return;
     const input = value.trim().slice(0,500);
+    document.getElementById("idea")?.setCustomValidity("");
     setIdea(input);
     navigate("Find"); setBusy(true);
     notify(encoder ? "Searching…" : "Loading MiniLM locally…");
@@ -152,43 +171,77 @@ function App() {
   return <>
     <div className="screen">
       <header><div className="shell between">
-        <div className="brand"><svg viewBox="0 0 38 38" width="36" height="36" aria-hidden="true">
-          <rect width="38" height="38" rx="11" fill="#0a6655"/>
-          <path d="M10 26L19 10L28 26M10 26L28 26" stroke="#d5f594" fill="none" strokeWidth="1.6"/>
-          <circle cx="19" cy="10" r="4" fill="#d5f594"/><circle cx="10" cy="26" r="4" fill="white"/><circle cx="28" cy="26" r="4" fill="white"/>
-        </svg>FYP Supervisor Finder</div>
-        <nav>{["Find","Research map","Model lab"].map(p=><button key={p} disabled={busy} aria-current={page===p?"page":undefined} onClick={()=>navigate(p)}>{p}</button>)}</nav>
+        <button className="brand" disabled={busy} onClick={()=>navigate("Find")}><Brand/>FYP Finder</button>
+        <nav aria-label="Main">{["Find","Research map","Model lab"].map((p,i)=>
+          <button key={p} disabled={busy} aria-current={page===p?"page":undefined} onClick={()=>navigate(p)}>
+            <Icon name={["find","map","lab"][i]}/>{p}
+          </button>)}</nav>
+        <div className="campus"><Icon name="school" size={19}/>CUI Abbottabad</div>
       </div></header>
-      <main className="shell">
+      <main>
+        {page==="Find" && !result && <section className="hero">
+          <Landscape/>
+          <div className="shell">
+            <div className="eyebrow">Computer Science</div>
+            <h1>Find your FYP supervisor</h1>
+            <p>Match your project idea with faculty research and past projects.</p>
+            <Totals stats={stats}/>
+          </div>
+        </section>}
+        <div className="shell">
         {page==="Find" && <>
-          {!result && <div className="pageTitle"><div className="eyebrow">CUI Abbottabad · Computer Science</div>
-            <h1>Who works on <em>your idea?</em></h1>
-            <p>Find potential supervisors, explore their research and compare your idea with past projects.</p></div>}
-          <div className={result?"compact":"landing"}>
-            <form className="card" onSubmit={e=>{e.preventDefault();search(idea);}}>
-              <div className="between"><label htmlFor="idea">Describe your FYP idea</label><small>{idea.length} / 500</small></div>
-              <textarea id="idea" value={idea} disabled={busy} maxLength={500} placeholder="e.g. Predict crop disease from leaf images on a mobile phone" onChange={e=>setIdea(e.target.value)}/>
-              <div className="between controls">
+          <form className={result?"finder compact":"finder landing"} onSubmit={e=>{e.preventDefault();search(idea);}}>
+            <div className="between labelRow">
+              <label htmlFor="idea">Your project idea</label>
+              <small>{idea.length} / 500</small>
+            </div>
+            <textarea id="idea" required value={idea} disabled={busy} maxLength={500}
+              placeholder="For example, detect crop diseases from leaf images using a mobile app"
+              onChange={e=>{
+                const value=e.target.value;
+                e.target.setCustomValidity(value && !/[a-z0-9]/i.test(value)?"Enter a project idea in English.":"");
+                setIdea(value);
+              }}
+              onKeyDown={e=>{if(e.key==="Enter" && (e.ctrlKey || e.metaKey))e.currentTarget.form.requestSubmit();}}/>
+            <div className="controls">
+              <div className="method"><Icon name="sliders" size={17}/>
                 <select aria-label="Ranking method" disabled={busy} value={mode} onChange={e=>setMode(e.target.value)}>
                   <option value="hybrid">Hybrid · Meaning + keywords</option><option value="semantic">MiniLM · Meaning only</option>
                 </select>
-                <button className="primary" disabled={busy || !stats || !/[a-z0-9]/i.test(idea)}>Find matches →</button>
+                <Icon name="down" size={16}/>
               </div>
-              {!result && <div className="examples"><span>Try an example</span>
-                {examples.map(s=><button type="button" key={s} disabled={busy || !stats} onClick={()=>search(s)}>{s} <span>↗</span></button>)}</div>}
-              {result && <div className="between edit"><small>{changed?"Showing previous results for “"+result.idea+"” · "+methodName(result.mode):chosen.length?"A new search clears your shortlist.":"Change your idea or method to run a new search."}</small>
-                <button className="link" type="button" disabled={busy} onClick={()=>{setResult(null);setChosen([]);setIdea("");notify("");}}>Start over</button></div>}
-              {!result && <div className="blindInvite"><span>Want to compare the methods?</span>
-                <button type="button" disabled={busy || !stats} onClick={openStudy}>Try a blind test →</button></div>}
-            </form>
-            {!result && stats && <div className="side">
-              <ResearchMap stats={stats} onSearch={search} preview/>
-              <button className="mapLink" disabled={busy} onClick={()=>navigate("Research map")}>Explore all research interests <span>→</span></button>
-            </div>}
-          </div>
+              <button className="primary" disabled={busy || !stats}>
+                <Icon name="find" size={19}/>{busy?"Searching…":"Find matches"}
+              </button>
+            </div>
+          </form>
+          {result && <div className="between edit">
+            <small>{changed?"Showing previous results for “"+result.idea+"” · "+methodName(result.mode):chosen.length?"A new search clears your shortlist.":"Change your idea or method to run a new search."}</small>
+            <button className="link" type="button" disabled={busy} onClick={()=>{setResult(null);setChosen([]);setIdea("");notify("");document.getElementById("idea").setCustomValidity("");window.scrollTo(0,0);}}>
+              <Icon name="reset" size={15}/>Start over
+            </button>
+          </div>}
           <div role="status">{message && <div className="status">{message}</div>}</div>
-          {!result && stats && <div className="totals">
-            {[[stats.projects,"Past project titles"],[stats.faculty,"Faculty members"],[stats.works,"Titled publications"]].map(([n,label])=><div key={label}><b>{n}</b><span>{label}</span></div>)}
+          {!result && stats && <div className="discover">
+            <section className="samples">
+              <h2>Example searches</h2>
+              <div className="examples">{examples.map((s,i)=>
+                <button key={s} disabled={busy} onClick={()=>search(s)}>
+                  <span><Icon name={["plant","grade","shield"][i]} size={20}/></span>
+                  {s}<Icon name="diagonal" size={17}/>
+                </button>)}
+              </div>
+              <div className="blindInvite">Compare search methods
+                <button type="button" disabled={busy} onClick={openStudy}>Try a blind test →</button>
+              </div>
+            </section>
+            <section className="side">
+              <div className="between"><h2>Research map</h2>
+                <button className="link" disabled={busy} onClick={()=>navigate("Research map")}>Open map <Icon name="arrow" size={16}/></button>
+              </div>
+              <ResearchMap stats={stats} onSearch={search} preview/>
+            </section>
+            <Totals stats={stats}/>
           </div>}
           {result && !busy && <Results key={result.idea+result.mode} {...{result,stats,chosen,setChosen,tab,setTab}}/>}
         </>}
@@ -202,8 +255,9 @@ function App() {
           <Feedback request={request} examples={examples}/>
         </div>}
         {!stats && page!=="Find" && <p>{message || "Loading data…"}</p>}
+        </div>
       </main>
-      <footer className="shell between"><span>Local search · CUI Abbottabad</span><span>Confirm publication authorship and supervision availability with the department.</span></footer>
+      <footer className="shell between"><span>CUI Abbottabad · Computer Science</span><span>Confirm publication authorship and supervision availability with the department.</span></footer>
     </div>
     {result && page==="Find" && <Brief {...{result,chosen}}/>}
   </>;

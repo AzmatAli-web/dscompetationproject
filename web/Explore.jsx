@@ -15,27 +15,39 @@ export function ResearchMap({stats, onSearch, preview = false}) {
   const x = p => 32 + (p.x - x0) * 536 / range("x");
   const y = p => 322 - (p.y - y0) * 288 / range("y");
   const related = selected.near.map(n => ({...points[n.id-1], sim:n.cosine}));
+  function handlePointKey(e,p) {
+    const keys = {ArrowRight:1, ArrowDown:1, ArrowLeft:-1, ArrowUp:-1};
+    if (["Enter"," "].includes(e.key)) {
+      e.preventDefault();
+      select(p);
+    } else if (keys[e.key]) {
+      e.preventDefault();
+      const i = (points.indexOf(p) + keys[e.key] + points.length) % points.length;
+      select(points[i]);
+      e.currentTarget.ownerSVGElement.querySelectorAll(".point")[i].focus();
+    }
+  }
   const graph = <div className="graph">
-    <svg viewBox="0 0 600 356" aria-label="Principal component projection of faculty interests" role="group">
-      {related.map(p => <line key={p.id} x1={x(p)} y1={y(p)} x2={x(selected)} y2={y(selected)} stroke="#87e4cb" strokeWidth="1.8" strokeDasharray="5 4"/>)}
+    <svg viewBox="0 0 600 356" aria-label="Principal component projection of faculty interests. Use arrow keys to move between profiles." role="group">
+      {related.map(p => <line key={p.id} x1={x(p)} y1={y(p)} x2={x(selected)} y2={y(selected)} stroke="#3979dc" strokeWidth="2"/>)}
       {points.map(p => {
         const active = selected.id === p.id, near = related.some(n => n.id === p.id);
-        return <g key={p.id} className="point" role="button" tabIndex={preview ? -1 : 0} aria-label={p.label}
+        return <g key={p.id} className="point" role="button" tabIndex={active ? 0 : -1} aria-label={p.label}
           aria-pressed={active} onClick={()=>select(p)}
-          onKeyDown={e=>{if(["Enter"," "].includes(e.key)){e.preventDefault();select(p);}}}
+          onKeyDown={e=>handlePointKey(e,p)}
           transform={"translate("+x(p)+" "+y(p)+")"}>
           <title>{p.label} · {p.names.join(", ")}</title>
           <circle r="14" fill="transparent"/>
-          {active && <circle r="17" fill="none" stroke="#d3f578" strokeWidth="2"/>}
-          <circle r={active ? 10 : 5 + Math.min(5,p.names.length-1)} fill={active ? "#d3f578" : near ? "#7df2cb" : "#7998a6"} stroke="#122f3f" strokeWidth="2"/>
+          {active && <circle r="18" fill="#ffd68a66" stroke="#db7913" strokeWidth="2"/>}
+          <circle r={active ? 11 : near ? 8 : 6 + Math.min(5,p.names.length-1)} fill={active ? "#e78116" : near ? "#1450bb" : "#6699d9"} stroke="white" strokeWidth="2"/>
         </g>;
       })}
     </svg>
   </div>;
   if (preview) return <div className="preview">
-    <div className="between"><b>Research map</b><span>{points.length} profiles</span></div>
     {graph}
-    <div className="between"><span className="dotLabel">{selected.label}</span><button onClick={()=>onSearch(selected.label)}>Search ↗</button></div>
+    <div className="between selection"><span className="dotLabel" title={selected.label}>{selected.label}</span>
+      <button onClick={()=>onSearch(selected.label)}>Search topic ↗</button></div>
   </div>;
   return <>
     <div className="pageTitle"><div className="eyebrow">Faculty explorer</div><h1>Research map</h1>
@@ -106,7 +118,7 @@ export function Evaluation({stats,result}) {
 
 export function Methods({result}) {
   return <div className="methods">
-    <p className="query">“{result.query}”</p>
+    <p className="query">Top past projects for “{result.query}”</p>
     <div className="cards">{Object.entries(result.methods).map(([key,rows])=>
       <section className="card" key={key}><h3>{key}</h3>
         <small>{{Keyword:"Words and phrases",MiniLM:"Meaning only",Hybrid:"Meaning, words and phrases"}[key]}</small>
