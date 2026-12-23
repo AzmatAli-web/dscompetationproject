@@ -87,8 +87,9 @@ validate_idea <- function(idea) {
 
 cutoffs <- c(hybrid = 0.26, semantic = 0.35)
 source("insights.R")
+source("comparison.R")
 
-semantic_search <- function(idea, v, mode = "hybrid") {
+semantic_search <- function(idea, v, mode = "hybrid", original = idea) {
   if (!identical(mode, "hybrid") && !identical(mode, "semantic")) stop("Unknown search mode")
   validate_idea(idea)
   pr <- rank_text(project_text, X, v, idea)
@@ -99,12 +100,15 @@ semantic_search <- function(idea, v, mode = "hybrid") {
     pr$score <- pr$cosine
     fr$score <- fr$cosine
   }
+  terms <- term_evidence(idea)
+  check <- if (identical(original, idea)) idea_check(original, pr$score, cutoff, terms) else
+    idea_check(original, pr$score, cutoff)
   chosen <- best(pr$score, passages$key, cutoff = cutoff)
   projects <- lapply(chosen, function(i) {
     p <- past[match(passages$id[i], past$id), ]
     c(list(id = p$id, titleOnly = p$placeholder, title = p$title, faculty = p$faculty, session = p$session,
            flutter = grepl("flutter", paste(p$title, p$description), ignore.case = TRUE),
-           excerpt = passages$text[i]), evidence(pr, i))
+           shared = shared_terms(p$id, check$terms), excerpt = passages$text[i]), evidence(pr, i))
   })
   people <- lapply(best(fr$score, research$name, cutoff = cutoff), function(i) {
     name <- research$name[i]
@@ -117,5 +121,5 @@ semantic_search <- function(idea, v, mode = "hybrid") {
       evidence(fr, i))
   })
   list(projects = projects, people = people, methods = methods,
-       terms = term_evidence(idea))
+       terms = terms, check = check)
 }

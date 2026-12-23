@@ -15,6 +15,27 @@ Open the RStudio project and run `source("run.R")`. Visit [the local app](http:/
 | 1:50–2:20 | Open **Research map**, choose **networking** and click a related profile. | “We used principal component analysis to place the interest vectors on a screen. The plot keeps about 24% of their variance, so we calculate neighbors using the full vectors.” |
 | 2:20–3:00 | Open **Model lab**, show Hit at 5 and the first missed example. | “Given a description, MiniLM retrieved the original title in the top five in 136 of 144 cases. The title Envision came 92nd. It gives the model little information about the project. The next study should ask students and faculty to judge recommendation quality directly.” |
 
+## Optional 30-second demo of Idea check
+
+1. Run **Automated grading system using Flutter** in Hybrid mode. Open **Idea check**. In this archive, five titles reach the Hybrid cutoff. No single listing contains both normalized terms, grading and Flutter.
+2. Select **AI Programming Learning Application (WEB)**. Point out “automated grading” in the passage. Its available text does not mention Flutter. Five other distinct titles mention Flutter.
+3. Choose **Add comparison to brief** and open **Print brief / PDF**. Explain how you would test the proposed difference. For example, give students the same grading task on two interfaces and compare time and errors.
+
+**What can we conclude?** “We found a related project and a difference in the recorded text. We still need to check the earlier implementation and test whether the change helps users.”
+
+**Why are the counts different?** Hybrid combines meaning, keyword coverage and phrases. It can retrieve related work even if a word is missing. The all-terms count requires every retained term in the same record.
+
+**Where is the code?** Open `comparison.R` for archive counts and shared terms, `search.R` for ranking and cutoffs, and `web/IdeaCheck.jsx` for the comparison and question templates. To demonstrate the wording check in RStudio, run the following in a separate session from the project root.
+
+```r
+source("search.R")
+terms <- term_evidence("Automated grading system using Flutter")
+sapply(terms, function(t) c(term = t$term, titles = t$count))
+shared_terms("160", terms)
+```
+
+Replace `"160"` with `"55"` to switch from the project mentioning grading to one mentioning Flutter.
+
 ## Optional 30-second demo of Trends
 
 1. Open **Trends**. Choose **AI & ML** for 2024 and 2025 in **Count** mode. The count rises from 24 to 25.

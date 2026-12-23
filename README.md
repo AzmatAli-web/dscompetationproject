@@ -9,11 +9,26 @@ Original project by **Ikram Ullah**. This version adds data validation, a reprod
 ## Explore the project
 
 - **Find** ranks faculty research and earlier projects independently. Shortlist up to three candidates per search, compare the source papers and use **Print brief / PDF** to save a meeting brief. A new search or page reload clears the shortlist.
+- **Idea check** compares your wording with the active archive and lets you add one project comparison and a question to the meeting brief.
 - **Term overlap** intersects normalized words within each available record, then counts distinct titles. Choose or remove terms to inspect the source projects. This is a keyword check, not an originality test.
 - **Rankings** compares up to three positive-scoring projects per method before display cutoffs. Keyword scores have a different scale. Compare rank positions.
 - **Research map** uses PCA on 42 distinct listed-interest vectors from 55 profiles. Identical interests share a point. The two displayed components capture 23.7% of the variance. Related profiles use cosine similarity in the full 384 dimensions. The topic chart counts faculty with evidence in each of the 12 topics.
 - **Trends** compares mentions of 12 research topics by year. Switch between counts and percentages, inspect the matching records and export the complete table as CSV.
 - **Model lab** recalculates the benchmark at server startup. Switch metrics, inspect the eight MiniLM top-five misses and compare the most recent live query.
+
+## Compare your idea with earlier work
+
+Run a search and select **Idea check**, or choose **Compare with my idea** under a past project. The three checks have different meanings.
+
+| Check | How R computes it |
+| --- | --- |
+| Same title | Compare the original input with each active title after trimming, collapsing whitespace and ignoring case. |
+| All key terms together | Normalize the original input, remove common words, and intersect matching listing IDs before counting distinct titles. If no usable words remain, the app reports that separately. |
+| Score threshold | Count distinct titles whose best passage meets the selected search cutoff. This includes qualifying titles beyond the five displayed results. |
+
+Choose a project to see its closest passage and cosine similarity. The shared and missing terms use the full available record for the selected project ID. The excerpt highlights literal spellings only. Search expansion can add words to the ranking query, but the comparison checks the student's original input. A title-only record gives no evidence about its implementation.
+
+Select an unmentioned term for a discussion prompt. The prompts are templates for designing a test. They cannot establish novelty or plagiarism. Verify the older project report and check external literature before claiming a contribution. **Add comparison to brief** includes the selected project, term evidence and question in **Print brief / PDF**. The comparison stays in memory until removed, replaced, a new search succeeds or the page is reset or reloaded.
 
 ## Explore project trends
 
@@ -95,7 +110,7 @@ Rscript evaluate.R
 Rscript tests.R
 ```
 
-The R code is split by purpose. [dataset.R](dataset.R) validates inputs, [analysis.R](analysis.R) builds topic matrices, [trends.R](trends.R) groups project evidence by year, [passages.R](passages.R) constructs evidence windows, [search.R](search.R) handles retrieval, [insights.R](insights.R) prepares the map, overlap and method comparisons, and [evaluate.R](evaluate.R) computes the benchmark. [run.R](run.R) serves the app locally.
+The R code is split by purpose. [dataset.R](dataset.R) validates inputs, [analysis.R](analysis.R) builds topic matrices, [trends.R](trends.R) groups project evidence by year, [passages.R](passages.R) constructs evidence windows, [search.R](search.R) handles retrieval, [comparison.R](comparison.R) checks title and term overlap, [insights.R](insights.R) prepares the map, overlap and method comparisons, and [evaluate.R](evaluate.R) computes the benchmark. [run.R](run.R) serves the app locally.
 
 The analysis reads CSV data, creates a faculty data frame, cleans text, filters department matches and counts keyword evidence for 12 topics. Each publication count is divided by that faculty member's matched paper count. Topics can overlap. The heatmap weights listed interests at 60% and publication proportions at 40%. For the 22 profiles without matched works it uses listed interests alone. A dark cell may therefore reflect stated interest alone. A zero indicates no detected evidence.
 

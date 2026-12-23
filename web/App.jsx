@@ -1,3 +1,4 @@
+import {IdeaCheck, ComparisonBrief} from "./IdeaCheck";
 import {Trends} from "./Trends";
 import {Brand, Icon, Landscape} from "./Artwork";
 import {Feedback} from "./Feedback";
@@ -22,7 +23,7 @@ async function request(input, endpoint, mode) {
   query = query.slice(0,500);
   const v = await (await encoder)(query);
   const response = await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({idea:query,v,mode})});
+    body:JSON.stringify({idea:query,v,mode,original:endpoint==="/match"?input:undefined})});
   if (!response.ok) throw Error("Search failed. Check the R console and try again.");
   return {data:await response.json(),query};
 }
@@ -71,7 +72,7 @@ function Candidate({person,chosen,toggle,mode,full}) {
   </article>;
 }
 
-function Project({item,idea,mode}) {
+function Project({item,idea,mode,compare}) {
   return <article className="card project">
     <div className="between top"><h3>{item.title}</h3><span className="score">{score(item.score)}</span></div>
     <p>{item.faculty} · {item.session}</p>
@@ -79,10 +80,11 @@ function Project({item,idea,mode}) {
     {item.titleOnly && <small>Only the title is available for this listing.</small>}
     {/\bflutter\b/i.test(idea) && <small>{item.flutter?"Flutter mentioned in this project":"Flutter not listed in this project"}</small>}
     <Evidence item={item} mode={mode}/>
+    <button className="link" onClick={()=>compare(item.id)}>Compare with my idea <Icon name="arrow" size={15}/></button>
   </article>;
 }
 
-function Brief({result,chosen}) {
+function Brief({result,chosen,pin}) {
   return <section className="printOnly">
     <div className="eyebrow">CUI Abbottabad · FYP Supervisor Finder</div>
     <h1>Supervisor meeting brief</h1>
@@ -97,14 +99,20 @@ function Brief({result,chosen}) {
     <h3>Closest past projects</h3>
     {result.projects.slice(0,3).map(p=><article key={p.id}><b>{p.title}</b><p>{p.faculty} · {p.session} · {score(p.score)}</p></article>)}
     {!result.projects.length && <p>No projects met the threshold.</p>}
+    <ComparisonBrief pin={pin}/>
     <h3>Questions for the meeting</h3>
     <p>How should we distinguish this idea from earlier work? Which dataset and baseline would make the outcome measurable? Are you available to supervise this semester?</p>
   </section>;
 }
 
-function Results({result,stats,chosen,setChosen,tab,setTab}) {
+function Results({result,stats,chosen,setChosen,tab,setTab,selected,setSelected,pin,setPin}) {
+  function compare(id) {
+    setSelected(id);
+    setTab("Idea check");
+    requestAnimationFrame(()=>document.querySelector(".resultTabs [aria-pressed=true]")?.focus());
+  }
   const toggle = p => setChosen(chosen.includes(p)?chosen.filter(c=>c!==p):[...chosen,p].slice(0,3));
-  const tabs = ["Supervisors","Past projects","Term overlap","Rankings","Shortlist"];
+  const tabs = ["Supervisors","Past projects","Idea check","Term overlap","Rankings","Shortlist"];
   return <>
     <div className="sectionHead between"><h1>Search results</h1><button className="outline" onClick={()=>window.print()}><Icon name="printer" size={16}/>Print brief / PDF</button></div>
     <div className="tabs resultTabs">
@@ -117,9 +125,10 @@ function Results({result,stats,chosen,setChosen,tab,setTab}) {
       {!result.people.length && <div className="card"><h3>No faculty met the threshold.</h3><p>Try a research topic such as “wireless networks” or look at previous supervisors.</p><button className="outline" onClick={()=>setTab("Past projects")}>Show past projects</button></div>}
     </>}
     {tab==="Past projects" && <div className="projectList">
-      {result.projects.map(item=><Project key={item.id} item={item} mode={result.mode} idea={result.idea}/>)}
+      {result.projects.map(item=><Project key={item.id} item={item} mode={result.mode} idea={result.idea} compare={compare}/>)}
       {!result.projects.length && <div className="card">No project met the threshold. Try a different method or a shorter idea.</div>}
     </div>}
+    {tab==="Idea check" && <IdeaCheck {...{result,stats,selected,setSelected,pin,setPin}}/>}
     {tab==="Term overlap" && <Overlap result={result} stats={stats}/>}
     {tab==="Rankings" && <Methods result={result}/>}
     {tab==="Shortlist" && <>
@@ -147,6 +156,8 @@ function App() {
   const [message,notify] = useState("");
   const [busy,setBusy] = useState(false);
   const [chosen,setChosen] = useState([]);
+  const [selected,setSelected] = useState(null);
+  const [pin,setPin] = useState(null);
   const [tab,setTab] = useState("Supervisors");
   useEffect(()=>{
     fetch("/stats").then(res=>res.json()).then(setStats).catch(()=>notify("Could not reach R. Start the server and reload this page."));
@@ -164,7 +175,7 @@ function App() {
       const {data,query} = await request(input,"/match",mode);
       setResult({...data,idea:input,mode,query});
       setTab(data.people.length ? "Supervisors" : "Past projects");
-      setChosen([]); notify("");
+      setChosen([]); setPin(null); setSelected(null); notify("");
     } catch(error) { notify(error.message); }
     finally {setBusy(false);}
   }
@@ -217,8 +228,8 @@ function App() {
             </div>
           </form>
           {result && <div className="between edit">
-            <small>{changed?"Showing previous results for “"+result.idea+"” · "+methodName(result.mode):chosen.length?"A new search clears your shortlist.":"Change your idea or method to run a new search."}</small>
-            <button className="link" type="button" disabled={busy} onClick={()=>{setResult(null);setChosen([]);setIdea("");notify("");document.getElementById("idea").setCustomValidity("");window.scrollTo(0,0);}}>
+            <small>{changed?"Showing previous results for “"+result.idea+"” · "+methodName(result.mode):(chosen.length || pin)?"A new search clears your shortlist and comparison.":"Change your idea or method to run a new search."}</small>
+            <button className="link" type="button" disabled={busy} onClick={()=>{setResult(null);setChosen([]);setPin(null);setSelected(null);setIdea("");notify("");document.getElementById("idea").setCustomValidity("");window.scrollTo(0,0);}}>
               <Icon name="reset" size={15}/>Start over
             </button>
           </div>}
@@ -244,7 +255,7 @@ function App() {
             </section>
             <Totals stats={stats}/>
           </div>}
-          {result && !busy && <Results key={result.idea+result.mode} {...{result,stats,chosen,setChosen,tab,setTab}}/>}
+          {result && !busy && <Results key={result.idea+result.mode} {...{result,stats,chosen,setChosen,tab,setTab,selected,setSelected,pin,setPin}}/>}
         </>}
         {page==="Research map" && stats && <ResearchMap stats={stats} onSearch={search}/>}
         {stats && <div hidden={page!=="Trends"}>
@@ -263,7 +274,7 @@ function App() {
       </main>
       <footer className="shell between"><span>CUI Abbottabad · Computer Science</span><span>Confirm publication authorship and supervision availability with the department.</span></footer>
     </div>
-    {result && page==="Find" && <Brief {...{result,chosen}}/>}
+    {result && page==="Find" && <Brief {...{result,chosen,pin}}/>}
   </>;
 }
 createRoot(document.getElementById("root")).render(<App/>);

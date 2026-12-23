@@ -120,4 +120,31 @@ stopifnot(length(sample_years) == 3, sample_years[[1]]$total == 1,
           sample_years[[3]]$year == "Undated", sample_years[[3]]$titleOnly == 1,
           sample_years[[3]]$cells[[ai]]$count == 0,
           sample_years[[3]]$cells[[match("Security", names(topics))]]$count == 1)
+# Idea checks describe the original wording and count titles, not passages.
+raw <- "Automated grading system using Flutter"
+review <- idea_check(raw, rep(0, nrow(passages)), .26)
+stopifnot(is.null(review$sameTitle), review$aboveCutoff == 0,
+          identical(review$terms, lapply(term_evidence(raw), function(t) t[c("term", "count")])))
+for (query in c(raw, "cloud security", "networking", "xyznotaword", "the and a system")) {
+  check <- idea_check(query, rep(.26, nrow(passages)), .26)
+  words <- vapply(check$terms, function(t) t$term, "")
+  stopifnot(check$aboveCutoff == length(unique(catalog$key)))
+  if (length(words)) {
+    hit <- vapply(record_tokens, function(tokens) all(words %in% tokens), logical(1))
+    stopifnot(check$allCount == length(unique(catalog$key[hit])))
+  } else stopifnot(is.null(check$allCount))
+}
+changed <- semantic_search("grading system assess quizzes", X[1, ], original = "assess quizzes")
+stopifnot(identical(vapply(changed$check$terms, function(t) t$term, ""), c("assess","quizzes")))
+for (mode in names(cutoffs)) {
+  r <- semantic_search(toupper(clean(passages$text[1])), X[1, ], mode)
+  stopifnot(identical(r$check$sameTitle, passages$text[1]), r$check$cutoff == cutoffs[[mode]],
+            length(r$projects) == min(5, r$check$aboveCutoff))
+  for (p in r$projects) {
+    expected <- intersect(vapply(r$check$terms, function(t) t$term, ""), record_tokens[[p$id]])
+    stopifnot(identical(p$shared, as.list(expected)))
+  }
+}
+must_fail(idea_check(c("one", "two"), rep(0, nrow(passages)), .26))
+must_fail(idea_check(strrep("x", 501), rep(0, nrow(passages)), .26))
 cat("All checks passed.\n")

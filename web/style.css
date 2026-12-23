@@ -254,7 +254,6 @@ blockquote{border-left:3px solid #88b6ec;margin:14px 0;padding-left:15px}
   .hero:before{background:linear-gradient(90deg,#eef5ff 36%,#eef5ffed 48%,transparent 67%)}
   .resultTabs{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;border:0;margin:17px 0}
   .resultTabs button{grid-column:span 2;border:1px solid var(--line);background:white;border-radius:6px;gap:4px;font-size:12px}
-  .resultTabs button:nth-child(n+4){grid-column:span 3}
   .resultTabs [aria-pressed=true]{background:#e6efff;border-color:#96b6f7}
   .resultTabs button:hover:not(:disabled){background:var(--tint)}
   .controls{flex-direction:column;align-items:stretch;gap:10px}
@@ -392,3 +391,55 @@ blockquote{border-left:3px solid #88b6ec;margin:14px 0;padding-left:15px}
   nav button{font-size:12px}
   .trendMatrix .between{gap:7px}
 }
+
+/* Compare full project records with the student's wording. */
+.project .link{margin-top:12px}
+.ideaCheck>p{max-width:92ch}
+.checkSummary{background:white;border:1px solid var(--line);border-radius:10px;display:grid;grid-template-columns:repeat(3,1fr);padding:17px 0;margin:16px 0}
+.checkSummary div{padding:0 20px}
+.checkSummary div+div{border-left:1px solid var(--line)}
+.checkSummary strong{display:block;font-size:23px;letter-spacing:-.6px;margin-top:3px}
+.checkLayout{display:grid;grid-template-columns:minmax(245px,1fr) minmax(0,2fr);gap:24px;margin-top:20px;align-items:start}
+.checkList,.checkLayout>*{min-width:0}
+.checkList small{margin:3px 0 13px}
+.checkList select{display:none}
+.checkList button{display:grid;grid-template-columns:20px 1fr auto;align-items:baseline;width:100%;text-align:left;font-weight:400;overflow-wrap:anywhere;border:1px solid transparent;padding:14px 10px}
+.checkList button+button{margin-top:4px}
+.checkList button[aria-pressed=true]{background:#e7f0ff;border-color:#adcafc;color:#153f8b;font-weight:700}
+.checkList button b{color:var(--blue);font-variant-numeric:tabular-nums}
+.checkList button span:first-child{color:var(--muted)}
+.checkDetail .score{white-space:nowrap}
+.checkDetail h3{font-size:16px;margin:20px 0 6px}
+.checkDetail .between{flex-wrap:wrap;gap:7px}
+.checkDetail p{margin:5px 0 9px}
+.checkWords{display:flex;flex-wrap:wrap;gap:7px}
+.checkWords span,.checkWords button{padding:6px 10px;background:#e5f5ef;color:#166247;border-radius:6px;font-size:14px;overflow-wrap:anywhere;max-width:100%}
+.checkWords button{background:white;border:1px solid #bfd0e8;color:var(--blue);min-height:38px}
+.checkWords b{padding:1px 6px;background:var(--tint);border-radius:4px;font-size:12px}
+.checkWords button[aria-pressed=true]{background:var(--blue);color:white;border-color:var(--blue)}
+.checkWords button[aria-pressed=true] b{background:#ffffff29}
+.checkQuestion{margin-top:22px;border-top:1px solid var(--line)}
+.checkQuestion button{margin-top:4px}
+.checkQuestion button[aria-pressed=true] svg{fill:currentColor}
+.checkCaution,.checkDetail .checkCaution{color:#714511;background:#fff5df;border-left:3px solid #da961f;padding:10px 14px;font-size:14px;margin:12px 0}
+.ideaCheck details p{font-size:14px;max-width:96ch}
+@media(max-width:760px){
+  .checkLayout{grid-template-columns:minmax(0,1fr);gap:12px}
+  .checkList select{display:block;width:100%}
+  .checkList button{display:none}
+  .checkSummary{grid-template-columns:1fr;padding:8px 14px}
+  .checkSummary div{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:7px 0}
+  .checkSummary div+div{border-left:0;border-top:1px solid var(--line)}
+  .checkSummary strong{font-size:15px;letter-spacing:0;margin:0}
+  .checkDetail h2{font-size:19px}
+}
+@media(min-width:551px) and (max-width:700px){
+  .resultTabs{display:grid;grid-template-columns:repeat(3,1fr)}
+  .resultTabs button:last-child{margin:0}
+}
+@media(max-width:360px){
+  .resultTabs button{font-size:11px}
+  .resultTabs svg{display:none}
+}
+.checkInterpretation{color:var(--ink);font-weight:700;font-size:15px;margin-bottom:0}
+.checkDetail mark{color:#105344;background:#d8f4e8;border-radius:3px;padding:0 2px}

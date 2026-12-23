@@ -40,7 +40,7 @@ reply <- function(type, body, status = 200L)
   list(status = status, headers = list("Content-Type" = type, "X-Content-Type-Options" = "nosniff"),
        body = body)
 json_reply <- function(x)
-  reply("application/json; charset=utf-8", as.character(jsonlite::toJSON(x, auto_unbox = TRUE)))
+  reply("application/json; charset=utf-8", as.character(jsonlite::toJSON(x, auto_unbox = TRUE, null = "null")))
 
 app <- list(call = function(req) {
   route <- req$PATH_INFO
@@ -51,8 +51,9 @@ app <- list(call = function(req) {
     if (!is.list(x) || is.data.frame(x) || is.null(x$idea) || is.null(x$v))
       return(reply("text/plain", "Invalid input", 400L))
     mode <- if (is.null(x$mode)) "hybrid" else x$mode
+    original <- if (is.null(x$original)) x$idea else x$original
     result <- tryCatch({
-      if (route == "/study") blind_study(x$idea, x$v) else semantic_search(x$idea, x$v, mode)
+      if (route == "/study") blind_study(x$idea, x$v) else semantic_search(x$idea, x$v, mode, original)
     }, error = function(e) NULL)
     if (is.null(result)) return(reply("text/plain", "Invalid idea or embedding", 400L))
     return(json_reply(result))
