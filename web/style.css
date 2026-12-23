@@ -324,3 +324,71 @@ blockquote{border-left:3px solid #88b6ec;margin:14px 0;padding-left:15px}
   .ratingCard{padding:15px}
   .rating button{font-size:12px;min-height:44px}
 }
+
+/* Project archive heatmap */
+.trends .pageTitle{flex-wrap:wrap}
+.trends .pageTitle p{margin-bottom:0}
+.trendGrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(306px,1fr);gap:20px;align-items:start}
+.trendGrid p{font-size:14px}
+.trendMatrix .between{flex-wrap:wrap}
+.switch{display:flex;gap:3px;background:var(--tint);border-radius:8px;padding:4px}
+.switch button{font-size:13px;color:var(--muted);padding:6px 14px}
+.switch button[aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 1px 4px #19356526}
+.yearScroll{position:relative;overflow:auto;margin:15px -5px 10px;padding-bottom:4px}
+.yearScroll table{width:100%;border-spacing:5px 4px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.yearScroll th,.yearScroll td{padding:0}
+.yearScroll thead th{padding-bottom:5px}
+.yearScroll th:first-child{text-align:left;white-space:nowrap;position:sticky;left:0;background:white;z-index:1;min-width:84px;box-shadow:5px 0 white}
+.yearScroll small{font-size:12px;font-weight:400}
+.yearScroll button{min-width:46px;width:100%;border-radius:4px;font-size:13px;height:34px;padding:0;scroll-margin-inline-start:90px}
+.yearScroll button:hover{box-shadow:inset 0 0 0 2px #183d88}
+.yearScroll button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #e7871d}
+.yearScroll button:focus-visible{outline:2px solid #10284e;outline-offset:0}
+.scale{display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:12px;color:var(--muted)}
+.scale i{width:22px;height:10px;border-radius:2px}
+.trendRate{display:flex;gap:12px;align-items:center;margin:10px 0 5px;color:var(--muted);font-size:14px}
+.trendRate b{font-size:34px;letter-spacing:-1px;color:var(--blue)}
+.trendDetail .track{height:7px;margin-bottom:10px}
+.trendDetail h3{margin:20px 0 10px;font-size:17px}
+.trendDetail input{width:100%;padding:10px 12px;border:1px solid #c0cee0;border-radius:6px;font:inherit;font-size:14px;color:var(--ink);margin-bottom:6px}
+.trendRecords{max-height:355px;overflow:auto;scrollbar-width:thin;padding-right:6px}
+.trendRecords article{padding:12px 0}
+.trendRecords article+article{border-top:1px solid var(--line)}
+.trendRecords h4{margin:0 0 3px;font-size:15px}
+.trendRecords p{font-size:13px;margin:7px 0 2px}
+.trendRecords .link{font-size:13px;white-space:normal;text-align:left}
+.jump,.yearPicker{display:none}
+.trendMatrix{container-type:inline-size}
+@container (max-width:565px){
+  .yearPicker{display:flex;align-items:center;justify-content:space-between;font-size:14px}
+  .yearPicker button{min-height:39px}
+  .yearScroll{margin-top:4px}
+}
+@media(max-width:1120px){
+  .trendGrid{gap:12px}
+  .trendGrid .card{padding:15px}
+}
+@media(max-width:950px) and (min-width:761px){
+  nav{gap:10px}
+  nav button{font-size:13px;gap:4px}
+  .campus{font-size:12px}
+  .campus svg{display:none}
+}
+@media(max-width:950px){
+  .trendGrid{grid-template-columns:minmax(0,1fr)}
+  .trendRecords{max-height:460px}
+  .jump{display:flex;margin-top:12px;white-space:normal;text-align:left}
+}
+@media(max-width:550px){
+  nav svg{display:none}
+  nav button{padding-inline:1px}
+  .trends .pageTitle{margin-top:20px}
+  .trendMatrix h2{font-size:18px}
+  .switch button{padding:6px 9px}
+  .trendDetail input{font-size:16px}
+  .yearScroll button{height:39px}
+}
+@media(max-width:360px){
+  nav button{font-size:12px}
+  .trendMatrix .between{gap:7px}
+}

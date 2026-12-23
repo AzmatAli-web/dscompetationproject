@@ -12,6 +12,7 @@ for (pkg in needed) {
 source("analysis.R")
 source("search.R")
 source("evaluate.R")
+source("trends.R")
 
 read_bytes <- function(file) readBin(file, "raw", n = file.size(file))
 parts <- sort(list.files("model", pattern = "^mini[.]onnx[.]part[0-9]+$", full.names = TRUE))
@@ -28,7 +29,8 @@ types <- c("/" = "text/html; charset=utf-8", "/app.js" = "application/javascript
            "/ort-wasm-simd.wasm" = "application/wasm", "/style.css" = "text/css")
 evaluation <- evaluate_search()
 stats <- list(projects = length(unique(catalog$key)), faculty = nrow(faculty),
-              catalog = catalog, atlas = interest_map(), benchmark = evaluation$metrics,
+              catalog = catalog, trends = project_trends(past),
+              atlas = interest_map(), benchmark = evaluation$metrics,
               misses = evaluation$misses,
               topics = data.frame(topic = names(topics), count = unname(colSums(binary))),
               titleOnly = sum(past$active & past$placeholder),

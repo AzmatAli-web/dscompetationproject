@@ -15,6 +15,32 @@ Open the RStudio project and run `source("run.R")`. Visit [the local app](http:/
 | 1:50–2:20 | Open **Research map**, choose **networking** and click a related profile. | “We used principal component analysis to place the interest vectors on a screen. The plot keeps about 24% of their variance, so we calculate neighbors using the full vectors.” |
 | 2:20–3:00 | Open **Model lab**, show Hit at 5 and the first missed example. | “Given a description, MiniLM retrieved the original title in the top five in 136 of 144 cases. The title Envision came 92nd. It gives the model little information about the project. The next study should ask students and faculty to judge recommendation quality directly.” |
 
+## Optional 30-second demo of Trends
+
+1. Open **Trends**. Choose **AI & ML** for 2024 and 2025 in **Count** mode. The count rises from 24 to 25.
+2. Switch to **Share**. Read the exact figures from the side panel. “In 2024 we found AI or ML terms in 24 of 48 titles or descriptions. In 2025 we found them in 25 of 31. The share rose from 50% to 80.6% because the archive contains fewer projects for 2025.”
+3. Pick a project, point out the matched term and its source, and select **Find matches for this title** to connect it to faculty research. Use **Export trends CSV** to take the figures into a spreadsheet.
+
+**How did you calculate that?** We cleaned the project text, applied 12 keyword patterns in R, grouped records by year and removed repeated titles within each topic and year. We divided each topic count by that year's distinct title count. A single project can mention several topics.
+
+**Does that prove AI projects became more popular?** The comparison describes mentions in the available records. We have no guarantee the archive is complete or that every mention identifies the main topic of a project.
+
+**Live R check** · Run these commands in a second session from the project root, or stop the web server first.
+
+```r
+source("analysis.R")
+source("trends.R")
+archive <- project_trends(past)
+topic <- match("AI & ML", archive$topics)
+do.call(rbind, lapply(archive$years, function(y) {
+  n <- y$cells[[topic]]$count
+  data.frame(year = y$year, matched = n, total = y$total,
+             percent = round(100 * n / y$total, 1))
+}))
+```
+
+To demonstrate a code change, replace `"AI & ML"` with `"Security"` and rerun the last two expressions.
+
 ## Questions judges may ask
 
 **Did you train this language model?** We use a pretrained MiniLM encoder locally. Our work covers cleaning, indexing, ranking, visualization and evaluation. We did not fine-tune MiniLM.

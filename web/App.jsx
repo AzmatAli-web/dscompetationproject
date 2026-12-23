@@ -1,3 +1,4 @@
+import {Trends} from "./Trends";
 import {Brand, Icon, Landscape} from "./Artwork";
 import {Feedback} from "./Feedback";
 import React, {useEffect, useState} from "react";
@@ -172,9 +173,9 @@ function App() {
     <div className="screen">
       <header><div className="shell between">
         <button className="brand" disabled={busy} onClick={()=>navigate("Find")}><Brand/>FYP Finder</button>
-        <nav aria-label="Main">{["Find","Research map","Model lab"].map((p,i)=>
+        <nav aria-label="Main">{["Find","Research map","Trends","Model lab"].map((p,i)=>
           <button key={p} disabled={busy} aria-current={page===p?"page":undefined} onClick={()=>navigate(p)}>
-            <Icon name={["find","map","lab"][i]}/>{p}
+            <Icon name={["find","map","trends","lab"][i]}/>{p}
           </button>)}</nav>
         <div className="campus"><Icon name="school" size={19}/>CUI Abbottabad</div>
       </div></header>
@@ -246,6 +247,9 @@ function App() {
           {result && !busy && <Results key={result.idea+result.mode} {...{result,stats,chosen,setChosen,tab,setTab}}/>}
         </>}
         {page==="Research map" && stats && <ResearchMap stats={stats} onSearch={search}/>}
+        {stats && <div hidden={page!=="Trends"}>
+          <Trends data={stats.trends} visible={page==="Trends"} onSearch={search} hasShortlist={chosen.length>0}/>
+        </div>}
         {page==="Model lab" && stats && <div className="tabs labTabs">
           {["Title retrieval","Supervisor feedback"].map(label=>
             <button key={label} aria-pressed={lab===label} onClick={()=>setLab(label)}>{label}</button>)}

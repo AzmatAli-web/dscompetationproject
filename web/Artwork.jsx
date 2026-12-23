@@ -2,6 +2,7 @@ import React from "react";
 
 const symbols = {
   find:"M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5",
+  trends:"M3 3v18h18M8 17v-4m5 4V8m5 9V4",
   map:"M5 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm14 4a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8 7l8 2M6 9l1 6m4 1 5-4",
   lab:"M9 3h6M10 3v7l-6 9a1.4 1.4 0 0 0 1 2h14a1.4 1.4 0 0 0 1-2l-6-9V3M7 15h10",
   school:"M2 9l10-6 10 6H2Zm3 3v6m5-6v6m4-6v6m5-6v6M2 21h20",

@@ -80,4 +80,44 @@ for (i in c(1L, 2L, 5L)) {
 }
 must_fail(blind_study(" ", Y[1, ]))
 must_fail(blind_study("networking", numeric(384)))
+# Check every heatmap cell against independently aggregated topic flags.
+source("trends.R")
+archive <- project_trends(past)
+active <- past[past$active, ]
+flags <- detect(active$title) | detect(ifelse(active$placeholder, "", active$description))
+stopifnot(identical(unlist(archive$topics), names(topics)),
+          setequal(archive$records$id, active$id))
+for (year in archive$years) {
+  group <- endsWith(clean(active$session), year$year)
+  if (year$year == "Undated") group <- !grepl("(^| )[0-9]{4}$", clean(active$session))
+  stopifnot(year$total == length(unique(active$key[group])))
+  for (j in seq_along(topics)) {
+    cell <- year$cells[[j]]
+    ids <- vapply(cell$matches, function(m) m$id, "")
+    keys <- active$key[match(ids, active$id)]
+    stopifnot(setequal(keys, active$key[group & flags[,j]]), !anyDuplicated(keys),
+              cell$count == length(ids), cell$count <= year$total)
+    for (m in cell$matches) {
+      row <- active[match(m$id, active$id), ]
+      field <- if (m$inTitle) row$title else row$description
+      stopifnot(m$inTitle || !row$placeholder, nzchar(m$term),
+                grepl(m$term, topic_text(field), fixed = TRUE))
+    }
+  }
+}
+# Synthetic rows cover duplicates, title-only evidence, field boundaries and dates.
+fixture <- data.frame(id = as.character(1:6), faculty = "Example", active = c(rep(TRUE,5),FALSE),
+  session = c("Fall 2023","Spring 2023","2024","Fall 2024","unknown","2025"),
+  title = c("Study","Study","Study","Machine","Security","Test"),
+  description = c("missing","machine-learning","AI","learning","AI","AI"),
+  placeholder = c(TRUE,FALSE,FALSE,FALSE,TRUE,FALSE))
+fixture$key <- title_key(fixture$title)
+sample_years <- project_trends(fixture)$years
+ai <- match("AI & ML", names(topics))
+stopifnot(length(sample_years) == 3, sample_years[[1]]$total == 1,
+          sample_years[[1]]$titleOnly == 0, sample_years[[1]]$cells[[ai]]$matches[[1]]$id == "2",
+          sample_years[[2]]$total == 2, sample_years[[2]]$cells[[ai]]$count == 1,
+          sample_years[[3]]$year == "Undated", sample_years[[3]]$titleOnly == 1,
+          sample_years[[3]]$cells[[ai]]$count == 0,
+          sample_years[[3]]$cells[[match("Security", names(topics))]]$count == 1)
 cat("All checks passed.\n")

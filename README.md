@@ -12,7 +12,20 @@ Original project by **Ikram Ullah**. This version adds data validation, a reprod
 - **Term overlap** intersects normalized words within each available record, then counts distinct titles. Choose or remove terms to inspect the source projects. This is a keyword check, not an originality test.
 - **Rankings** compares up to three positive-scoring projects per method before display cutoffs. Keyword scores have a different scale. Compare rank positions.
 - **Research map** uses PCA on 42 distinct listed-interest vectors from 55 profiles. Identical interests share a point. The two displayed components capture 23.7% of the variance. Related profiles use cosine similarity in the full 384 dimensions. The topic chart counts faculty with evidence in each of the 12 topics.
+- **Trends** compares mentions of 12 research topics by year. Switch between counts and percentages, inspect the matching records and export the complete table as CSV.
 - **Model lab** recalculates the benchmark at server startup. Switch metrics, inspect the eight MiniLM top-five misses and compare the most recent live query.
+
+## Explore project trends
+
+**Trends** opens a heatmap of the local project archive. Select a cell with the mouse or arrow keys. On small screens the Earlier and Later buttons change the year. Filter the evidence list by project title, supervisor, semester or the displayed keyword. **Find matches for this title** sends the title through the current search method, which clears any previous shortlist. The original project may appear in its own search results.
+
+R checks the title and available description separately using the same 12 topic patterns as the faculty heatmap. A match shows the first normalized term from the title, or from the description if the title had no match. These are keyword mentions. The method can miss synonyms or detect incidental mentions.
+
+- **Count** is the number of distinct matching titles that year. Each topic counts a title once per year, even if the term occurs many times. Projects may match multiple topics.
+- **Share** divides Count by all distinct active titles recorded in that year, including projects that only have titles. The grid rounds to whole percentages. The detail panel shows one decimal place when needed.
+- **Export trends CSV** includes both measures for every topic and year, along with annual totals and counts of titles without descriptions. Filtering the evidence list only changes the visible records.
+
+The sample contains 189 distinct titles across 2018–2026. Annual totals add up to 190 because one title appears in two years. Coverage varies, especially in the first and last years. The figures describe the records available in this export and cannot establish university-wide demand.
 
 ## Blind test for supervisor relevance
 
@@ -82,7 +95,7 @@ Rscript evaluate.R
 Rscript tests.R
 ```
 
-The R code is split by purpose. [dataset.R](dataset.R) validates inputs, [analysis.R](analysis.R) builds topic matrices, [passages.R](passages.R) constructs evidence windows, [search.R](search.R) handles retrieval, [insights.R](insights.R) prepares the map, overlap and method comparisons, and [evaluate.R](evaluate.R) computes the benchmark. [run.R](run.R) serves the app locally.
+The R code is split by purpose. [dataset.R](dataset.R) validates inputs, [analysis.R](analysis.R) builds topic matrices, [trends.R](trends.R) groups project evidence by year, [passages.R](passages.R) constructs evidence windows, [search.R](search.R) handles retrieval, [insights.R](insights.R) prepares the map, overlap and method comparisons, and [evaluate.R](evaluate.R) computes the benchmark. [run.R](run.R) serves the app locally.
 
 The analysis reads CSV data, creates a faculty data frame, cleans text, filters department matches and counts keyword evidence for 12 topics. Each publication count is divided by that faculty member's matched paper count. Topics can overlap. The heatmap weights listed interests at 60% and publication proportions at 40%. For the 22 profiles without matched works it uses listed interests alone. A dark cell may therefore reflect stated interest alone. A zero indicates no detected evidence.
 

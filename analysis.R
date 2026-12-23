@@ -34,9 +34,11 @@ topics <- c(
 )
 
 # 4. Detect research topics
-detect <- function(text) {
+topic_text <- function(text) tolower(clean(gsub("[-_/]", " ", text)))
+topic_pattern <- function(topic) paste0("\\b(", topic, ")\\b")
 
-  text <- tolower(clean(gsub("[-_/]", " ", text)))
+detect <- function(text) {
+  text <- topic_text(text)
 
   result <- matrix(
     0,
@@ -48,7 +50,7 @@ detect <- function(text) {
 
   for (i in seq_along(topics)) {
 
-    pattern <- paste0("\\b(", topics[i], ")\\b")
+    pattern <- topic_pattern(topics[i])
 
     matched <- grepl(pattern, text, perl = TRUE)
 
